@@ -1,0 +1,93 @@
+/**
+ * The colors Gemini's React build changes between modes. It hashes variable
+ * names and sets the dark values on a wrapper through hashed classes, so there
+ * is no attribute to switch: the wanted mode's values are supplied instead.
+ * [variable]: [light, dark]. Read from the live stylesheet, December 2026.
+ */
+const COLORS: Record<string, readonly [light: string, dark: string]> = {
+  '--xczjm72': ['#f4eddf9c', '#ffffff1f'],
+  '--xad8s6a': ['#e3dcceb8', '#ffffff29'],
+  '--xex4qyt': ['#11131524', '#ffffff2e'],
+  '--xizc69u': ['#9dd2ff', '#1f3b9b'],
+  '--x15344xe': ['#dcf1ff', '#192967'],
+  '--x18je237': ['#969dff', '#3d2898'],
+  '--x12ijoim': ['#fff', '#000'],
+  '--xyj9pdk': ['#000', '#141414'],
+  '--x1jdvdwi': ['#a09d25', '#e8fd00'],
+  '--xi6mgsh': ['#2a9c00', '#7ed71e'],
+  '--xeluwi7': ['#000', '#e0e0e0'],
+  '--x1rd1ciy': ['#ccc', '#666'],
+  '--x1obh1lq': ['#ccc', '#666'],
+  '--x1eehd87': ['#aaa', '#444'],
+  '--xvhe9kb': ['#b8c0ff', '#5746e3'],
+  '--x1whs90o': ['#b8c0ff', '#5746e3'],
+  '--xok7apz': ['#8387ff', '#3d2898'],
+  '--xwur302': ['#9dd2ff', '#336ef3'],
+  '--xxdum9c': ['#9dd2ff', '#336ef3'],
+  '--x1dmb8tr': ['#4fa0ff', '#1f3b9b'],
+  '--x1qsr6e5': ['#25faf6', '#009a82'],
+  '--x8xxu3v': ['#25faf6', '#009a82'],
+  '--x89wq6e': ['#00d9c9', '#006a5b'],
+  '--x1t5u9ae': ['#dcf91c', '#7ed71e'],
+  '--x9vxeo0': ['#dcf91c', '#7ed71e'],
+  '--xlduo1t': ['#c7ee1d', '#43b600'],
+  '--xnrwq6w': ['#0000000a', '#00000047'],
+  '--xcqyusi': ['#0000001c', '#0006'],
+  '--xzvoup2': ['#de2d29', '#ff4c45'],
+  '--x1pkccam': ['#ffdeec', '#3c0202'],
+  '--xveqemf': ['#3186ff', '#3d2898'],
+  '--xxlnocg': ['#001d35', '#dcf1ff'],
+  '--x183vj29': ['#1f1f1f', '#e3e3e3'],
+  '--x9rnydu': ['#fff', '#601410'],
+  '--x8154zi': ['#de2d29', '#ff4c45'],
+  '--x1bomq49': ['#fff', '#00381f'],
+  '--x18rkzr7': ['#009954', '#0ebc5f'],
+  '--x1fm5spw': ['#fff', '#072e70'],
+  '--xxmoypt': ['#041e49', '#d3e3fd'],
+  '--x13pcbat': ['#000', '#e0e0e0'],
+  '--xjzgp2m': ['#000', '#e0e0e0'],
+  '--x1ht9wpk': ['#00000014', '#ffffff1f'],
+  '--xxvc16v': ['#0000008c', '#ffffff8c'],
+  '--xw5xr14': ['#fff', '#4d2600'],
+  '--x1fjxycm': ['#b06000', '#ffe2be'],
+  '--xzzcrc8': ['#747775', '#8e918f'],
+  '--x10pk9ts': ['#c4c7c5', '#444746'],
+  '--xl57qxa': ['#008052', '#0ebc5f'],
+  '--xxk15ih': ['#daf9d4', '#002220'],
+  '--x1uyhldl': ['#0e57d0', '#a7c7fa'],
+  '--x1nh6le8': ['#d3e3fd', '#0842a1'],
+  '--x1luvofi': ['#0003', '#00000052'],
+  '--xun3vkn': ['#0000001f', '#e0e0e01f'],
+  '--xuw4o75': ['#00000061', '#e0e0e061'],
+  '--xhrugro': ['#faf9f9', '#000'],
+  '--xgzc4ba': ['#9dd2ff', '#14204f'],
+  '--x1rx2a60': ['#fdfcfc', '#000'],
+  '--x1lxru9b': ['#fff', '#1c1c1c'],
+  '--x1diqisq': ['#f0f4f9', '#202021'],
+  '--x1oyaoqk': ['#e8eef6', '#2a2b2c'],
+  '--xr86lwc': ['#dde3e9', '#353637'],
+  '--xzkn3nr': ['#f9fafd', '#1c1c1d'],
+  '--xes8i4n': ['#f2f0f0', '#141414'],
+  '--x1janfvm': ['#146c2e', '#6dd58c'],
+  '--xsnrajy': ['#bbe2ff', '#1f3b9b'],
+  '--xwewx6r': ['#b06000', '#ffe07c'],
+  '--x1vidi2l': ['#ffe2be', '#4d2600'],
+};
+
+const pick = (i: 0 | 1) => Object.fromEntries(Object.entries(COLORS).map(([name, pair]) => [name, pair[i]]));
+
+export const reactPalette = {
+  light: { '--lightningcss-light': 'initial', '--lightningcss-dark': ' ', ...pick(0) },
+  dark: { '--lightningcss-light': ' ', '--lightningcss-dark': 'initial', ...pick(1) },
+};
+
+/** Gemini draws code on a dark panel in both modes. Each color: the Angular build's name, then React's. */
+export const codeTokens: Record<string, string> = {
+  '--lumi-sys-color--code-grey-text': '#808080', '--x1mbesy8': '#808080',
+  '--lumi-sys-color--code-blue-text': '#3186ff', '--xfjemiy': '#3186ff',
+  '--lumi-sys-color--code-pink-text': '#fb71f4', '--xhfastc': '#fb71f4',
+  '--lumi-sys-color--code-yellow-text': '#ffbe00', '--xalsio7': '#ffbe00',
+  '--lumi-sys-color--code-green-text': '#2a9c00', '--xi6mgsh': '#2a9c00',
+  '--lumi-sys-color--code-red-text': '#ff5e16', '--x1q3ozso': '#ff5e16',
+  '--lumi-sys-color--code-purple-text': '#7372fe', '--xjci6gd': '#7372fe',
+};

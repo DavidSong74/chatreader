@@ -1,0 +1,159 @@
+import type { Adapter, Scheme } from '@/adapters/types';
+import { resolveAppearance } from '@/settings/operations';
+import type { PlatformId, Settings } from '@/settings/schema';
+import { wantedScheme } from './design-tokens';
+import { buildStylesheet, expandCustomCss } from './stylesheet';
+
+export interface Status {
+  platform: PlatformId;
+  label: string;
+  active: boolean;
+  /** Builds of the site found on this page, with the number of answers in each. */
+  builds: { label: string; evidence: 'live' | 'reported'; answers: number }[];
+}
+
+/**
+ * Attaches the generated CSS to a page and takes it away again.
+ *
+ * Styles live in constructed stylesheets, not in <style> elements: nothing is
+ * inserted into a DOM the site's framework is about to hydrate, and they come
+ * last in the cascade. Because plain CSS does the work, streamed text and
+ * in-app navigation need no DOM observation.
+ */
+export function createEngine(adapter: Adapter, doc: Document) {
+  // Kept apart so a mistake in custom CSS can't damage the generated rules.
+  const base = new CSSStyleSheet();
+  const custom = new CSSStyleSheet();
+  let active = false;
+
+  const attach = () => {
+    const rest = doc.adoptedStyleSheets.filter((s) => s !== base && s !== custom);
+    const wanted = active ? [...rest, base, custom] : rest;
+    const current = doc.adoptedStyleSheets;
+    if (wanted.length !== current.length || wanted.some((s, i) => s !== current[i])) doc.adoptedStyleSheets = wanted;
+  };
+
+  const scheme = createSchemeSwitch(adapter, doc);
+
+  // A site may replace the adopted list wholesale; check when that is likely.
+  const recheck = () => attach();
+  const navigation = (doc.defaultView as unknown as { navigation?: EventTarget } | null)?.navigation;
+  doc.addEventListener('visibilitychange', recheck);
+  navigation?.addEventListener('navigatesuccess', recheck);
+
+  return {
+    apply(settings: Settings) {
+      const platform = settings.platforms[adapter.id];
+      active = settings.enabled && platform.enabled;
+      const look = resolveAppearance(settings, adapter.id);
+      const css = settings.customCssOn ? `${settings.customCss}\n${platform.customCss}` : '';
+      base.replaceSync(active ? buildStylesheet(adapter, look) : '');
+      custom.replaceSync(active ? expandCustomCss(adapter, css) : '');
+      attach();
+      scheme.want(active ? wantedScheme(look) : null);
+    },
+
+    status(): Status {
+      return {
+        platform: adapter.id,
+        label: adapter.label,
+        active,
+        builds: adapter.builds
+          .map((b) => ({ label: b.label, evidence: b.evidence, answers: doc.querySelectorAll(b.detect).length }))
+          .filter((b) => b.answers > 0),
+      };
+    },
+
+    dispose() {
+      active = false;
+      attach();
+      scheme.dispose();
+      doc.removeEventListener('visibilitychange', recheck);
+      navigation?.removeEventListener('navigatesuccess', recheck);
+    },
+  };
+}
+
+/**
+ * Keeps the site in the light or dark mode a theme needs, and remembers the
+ * site's own choice so it can be put back. The root is watched through its
+ * attributes alone. Copies of the mode deeper in the page are watched only
+ * while the theme and the site disagree, at most once per frame.
+ */
+function createSchemeSwitch({ scheme }: Adapter, doc: Document) {
+  let native: string | null = null;
+  let wanted: Scheme | null = null;
+  let el: Element | null = null;
+  let frame = 0;
+  let watching = false;
+  /** Nested copies we changed, with what the site had put there. */
+  const changed = new Map<Element, string>();
+
+  const syncNested = () => {
+    frame = 0;
+    if (!scheme.nested || !doc.body) return;
+    const mode = wanted;
+    if (mode && native && native !== mode) {
+      for (const copy of changed.keys()) if (!copy.isConnected) changed.delete(copy);
+      for (const copy of doc.body.querySelectorAll(scheme.nested)) {
+        const now = scheme.read(copy);
+        if (!now || now === mode) continue;
+        changed.set(copy, now);
+        scheme.write(copy, mode);
+      }
+      if (!watching) {
+        nested.observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: [...scheme.attributes] });
+        watching = true;
+      }
+      nested.takeRecords();
+      return;
+    }
+    nested.disconnect();
+    watching = false;
+    for (const [copy, mode] of changed) scheme.write(copy, mode);
+    changed.clear();
+  };
+  const nested = new MutationObserver(() => { frame ||= requestAnimationFrame(syncNested); });
+
+  const sync = () => {
+    if (!el) return;
+    const goal = wanted ?? native;
+    const now = scheme.read(el);
+    if (goal && now && now !== goal) scheme.write(el, goal);
+    observer.takeRecords();
+    cancelAnimationFrame(frame);
+    syncNested();
+  };
+  const observer = new MutationObserver(() => {
+    // Our own writes are drained in sync(), so a mode we didn't ask for is the
+    // site's. Unrelated changes to the same attribute leave the mode as it was.
+    const now = el && scheme.read(el);
+    if (now && now !== (wanted ?? native)) native = now;
+    sync();
+  });
+
+  const start = () => {
+    el = scheme.target === 'html' ? doc.documentElement : doc.body;
+    if (!el) return;
+    native = scheme.read(el);
+    observer.observe(el, { attributes: true, attributeFilter: [...scheme.attributes] });
+    sync();
+  };
+  // The root exists before the body, whose copies need a second look.
+  if (scheme.target === 'html' || doc.body) start();
+  if (!doc.body) doc.addEventListener('DOMContentLoaded', el ? sync : start, { once: true });
+
+  return {
+    want(next: Scheme | null) {
+      wanted = next;
+      sync();
+    },
+    dispose() {
+      wanted = null;
+      sync();
+      observer.disconnect();
+      doc.removeEventListener('DOMContentLoaded', start);
+      doc.removeEventListener('DOMContentLoaded', sync);
+    },
+  };
+}

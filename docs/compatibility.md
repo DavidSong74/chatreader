@@ -1,0 +1,46 @@
+# Compatibility
+
+Checked on 30 and 31 December 2026. "Extension, live" means the built extension ran on the real site. "CSS, live" means the same generated stylesheet was attached by hand to the real page, because Cloudflare turns away the automated browser there. "Recreated" means a local page built from the site's published structure.
+
+| Site and build | Extension, live | CSS, live | Recreated |
+| --- | --- | --- | --- |
+| ChatGPT, signed out: shared chat | Yes | | Yes |
+| ChatGPT, signed out: new chat, while streaming | No (Cloudflare) | Yes | Yes |
+| ChatGPT, signed in: 2026 app | **No** | **No** | Yes, from published reports |
+| ChatGPT, older markup | **No** | **No** | Yes, from published reports |
+| Gemini, Angular: new chat, while streaming | Yes | | Yes |
+| Gemini, Angular: shared chat | Yes | | Yes |
+| Gemini, React: shared chat; new chat, while streaming | Yes | | Yes |
+| Claude, shared chat | No (Cloudflare) | Yes | Yes |
+| Claude, signed in | **No** | **No** | Yes, from published reports |
+| Claude, older markup | **No** | **No** | Yes, from published reports |
+
+**No signed-in page has been tested on any site.** If you use one and something looks native, see [troubleshooting](troubleshooting.md).
+
+Light themes (Paper, Light Editorial) on a site in dark mode:
+
+| Site | Result |
+| --- | --- |
+| ChatGPT shared chat; Gemini, both builds | Checked live with the extension: the color reaches every edge and all text is readable |
+| Claude | Checked with Claude's real stylesheets on a copy of its app frame, not on a signed-in page |
+| ChatGPT, signed in | Recreated page only |
+
+The live Claude chat had paragraphs, lists and code, but no headings, tables or quotes. Those are covered only by the recreated page.
+
+## Known limits
+
+- Fonts must be on your computer. Charter ships with macOS; elsewhere the theme falls back to Georgia. The font menu marks what isn't installed.
+- Tabs open before the extension was installed or updated need one reload.
+- Deep Research reports, Canvas, artifacts and other side panels keep their own look. So do citations, cards, charts and code syntax colors. A light theme on a dark site switches the site to its light mode, so its colors suit the page. Gemini and signed-out ChatGPT don't adapt their code colors, so chatreader darkens or lightens them. Claude's code colors on a light theme haven't been checked.
+- If you hide the sidebar, bring it back from chatreader's Layout page. The site's own button won't show it.
+- Inline code scales with the text, at 0.8 of its size. Only code blocks use the 15px size.
+- Below about 760px wide, the column fills the window minus your margins.
+- Shortcuts work only while a ChatGPT, Gemini or Claude page or the popup has focus. Chrome keeps some combinations, such as ⌘T and ⌘W, for itself.
+- Gemini's React build has no switch for light mode, so its light colors are listed in `gemini-palette.ts` by hashed variable names. If Google renames them, light themes there will show dark parts until the list is updated.
+- Chrome and other Chromium browsers only.
+
+## Sources for the builds not seen live
+
+[Clio](https://github.com/martymcenroe/Clio/pull/401) and [Margin](https://github.com/fakitson/Margin/pull/1) (ChatGPT 2026 app), [obsidian-AI-exporter](https://github.com/sho7650/obsidian-AI-exporter/issues/638) (Gemini React), [decant](https://github.com/Covai-Labs/decant/pull/50), [image-use](https://github.com/leeguooooo/image-use/pull/42), and [Claude.ai-CSS-fixes](https://github.com/danslabs/Claude.ai-CSS-fixes) (Claude). For light and dark modes: [ophel](https://github.com/urzeye/ophel), [voyager](https://github.com/voyager-crew/voyager), [CodexPlusPlus](https://github.com/BigPizzaV3/CodexPlusPlus), [code-codex](https://github.com/Rice-dog/code-codex) and [chatgpt-exporter](https://github.com/pionxzh/chatgpt-exporter).
+
+They were used to learn page structure; no code was copied.

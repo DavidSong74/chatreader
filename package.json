@@ -1,0 +1,32 @@
+{
+  "name": "chatreader",
+  "description": "A customizable reading layer for ChatGPT, Gemini and Claude.",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node e2e/fixtures.mjs",
+    "test:live": "node e2e/live.mjs",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "jsdom": "^31.3.0",
+    "playwright": "^1.65.2",
+    "typescript": "~5.9",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}
