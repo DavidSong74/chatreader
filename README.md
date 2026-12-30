@@ -79,3 +79,7 @@ The browser tests need Chromium once: `npx playwright install chromium`. Run `np
 - [How it works](docs/architecture.md)
 - [What has been tested, and known limits](docs/compatibility.md)
 - [Fixing it when a site changes](docs/troubleshooting.md)
+
+## License
+
+[MIT](LICENSE)

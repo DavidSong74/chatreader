@@ -1,6 +1,7 @@
 {
   "name": "chatreader",
   "description": "A customizable reading layer for ChatGPT, Gemini and Claude.",
+  "license": "MIT",
   "private": true,
   "version": "1.0.0",
   "type": "module",
