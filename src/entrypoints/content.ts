@@ -26,6 +26,7 @@ export default defineContentScript({
     });
     const onMessage = (message: unknown, _: unknown, reply: (r: unknown) => void) => {
       if (message === 'chatreader:status') reply(engine.status());
+      if (message === 'chatreader:fullscreen') reply(engine.enterFullscreen());
       if (message === 'chatreader:focus') reply(engine.toggleFocus());
       if (message === 'chatreader:outline') reply(engine.outline());
       if (typeof message === 'object' && message && 'jump' in message && typeof message.jump === 'string') {

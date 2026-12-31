@@ -29,13 +29,19 @@ The live Claude chat had paragraphs, lists and code, but no headings, tables or 
 
 ## Reading tools in 1.1
 
-Tested Outline and Focus mode in Chromium on public ChatGPT and Gemini share pages. Questions and headings appeared, jumping worked, and the visible page controls disappeared and returned. Claude's public answer did not load. Tests on seven recreated pages cover these tools, including preserving drafts. Shortcut edits and simulated layout changes were checked locally. Comet and signed-in sessions remain unverified.
+Tested Outline and Focus mode in Chromium on public ChatGPT and Gemini share pages. Questions and headings appeared, jumping worked, and the visible page controls disappeared and returned. Claude's public answer did not load. Tests on seven recreated pages cover these tools, including preserving drafts. Shortcut edits and simulated layout changes were checked locally. Signed-in sessions remain unverified.
 
 ## Side outline and fullscreen in 1.2
 
-On public ChatGPT and Gemini share pages, the new side outline expanded on hover and the focus shortcut entered and left document fullscreen in Chromium. The Claude share page did not load. The local fixture suite also covers moving the outline, jumping to sections, keyboard use, streaming, fullscreen fallback, and preserving a pre-existing fullscreen session. Comet and signed-in sessions remain unverified.
+On public ChatGPT and Gemini share pages, the new side outline expanded on hover and the focus shortcut entered and left document fullscreen in Chromium. The Claude share page did not load. The local fixture suite also covers moving the outline, jumping to sections, keyboard use, streaming, fullscreen fallback, and preserving a pre-existing fullscreen session. Signed-in sessions remain unverified.
+
+## Comet and outline motion in 1.2.1
+
+On macOS with Comet 159, the extension ran on a recreated chat in a disposable profile. The browser controls occupied 90 pixels before Control+F, zero in fullscreen focus mode and 90 again after Escape. The composer returned as well. Chromium fixture tests check slide-in, slide-out, rapid re-entry and reduced motion.
 
 ## Known limits
+
+- Leave fullscreen before reloading or updating the extension. Reloading clears its record of which window to restore. You can still exit fullscreen through the browser's View menu.
 
 - The browser decides which controls disappear in fullscreen. A page cannot individually hide its browser's tab strip. When fullscreen is unavailable, regular focus mode still works.
 

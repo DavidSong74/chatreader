@@ -10,7 +10,7 @@
 
 **The side outline is missing.** Check All settings → Layout → Side outline. Select Left or Right, use a theme other than Native and open a chat with questions or headings. The toolbar popup still offers Outline when the side markers are off.
 
-**Tabs stay visible in focus mode.** Turn on Fullscreen in focus mode in Layout, leave focus mode and start it again using your shortcut. If an Enter fullscreen button appears on the chat, click it. Your browser may restrict fullscreen or keep its toolbar visible.
+**Tabs stay visible in focus mode.** Switch on **Fullscreen in focus mode** in the toolbar popup, then use your focus shortcut. Give the window a moment to expand. On Comet, the browser window can finish switching after the chat controls disappear. If an Enter fullscreen button appears on the chat, click it. Your browser may restrict fullscreen or keep its toolbar visible.
 
 **Focus mode is hiding the message box.** Press Escape on the page or choose Exit focus in the popup. If the sidebar stays hidden, check Layout → Hide sidebar.
 

@@ -1,4 +1,5 @@
 import { adapterFor } from '@/adapters';
+import { createWindowFocus } from '@/engine/window-focus';
 import { applyShortcut } from '@/settings/operations';
 import { SHORTCUT_IDS } from '@/settings/shortcuts';
 import { loadSettings, saveSettings } from '@/settings/storage';
@@ -6,11 +7,17 @@ import { loadSettings, saveSettings } from '@/settings/storage';
 export default defineBackground(() => {
   // Serialize read-modify-write so rapid presses don't overwrite one another.
   let edits = Promise.resolve();
+  const focus = createWindowFocus();
   chrome.runtime.onMessage.addListener((message, sender) => {
     const tabId = sender.tab?.id;
     if (tabId === undefined || !sender.url || sender.frameId !== 0) return;
     const site = adapterFor(new URL(sender.url).hostname);
     if (!site) return;
+    if (message?.type === 'chatreader:window' && sender.tab && typeof message.token === 'string') {
+      if (message.enter) focus.enter(sender.tab.windowId, tabId, message.token, message.viewportHeight);
+      else focus.leave(sender.tab.windowId, tabId, message.token);
+      return;
+    }
     if (message?.type === 'chatreader:badge') {
       const text = message.warning ? '!' : '';
       void chrome.action.setBadgeBackgroundColor({ tabId, color: '#ab481e' });

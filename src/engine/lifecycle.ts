@@ -96,6 +96,9 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
       rail.setSide(styling ? settings.outlineSide : 'off');
     },
 
+    enterFullscreen() {
+      if (focused) fullscreen.enter();
+    },
     toggleFocus() {
       if (focused) exitFocus();
       else if (canFocus()) {

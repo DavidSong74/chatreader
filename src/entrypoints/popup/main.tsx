@@ -46,6 +46,7 @@ function Popup() {
     if (!status) return;
     const focused = await chrome.tabs.sendMessage(status.tabId, 'chatreader:focus').catch(() => null);
     setStatus(focused === null ? null : { ...status, focused });
+    if (focused && settings?.fullscreenFocus) window.close();
   }
   const shortcuts = useRef<Shortcuts>(undefined);
   shortcuts.current = settings?.shortcuts;
@@ -100,6 +101,17 @@ function Popup() {
               <svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 6V2h4m6 0h4v4m0 6v4h-4m-6 0H2v-4" /></svg>
               {status.focused ? 'Exit focus' : 'Focus mode'}
             </button>
+          </div>
+        )}
+        {status && (
+          <div className="row fullscreen-option">
+            <span>Fullscreen in focus mode</span>
+            <Toggle label="Fullscreen in focus mode" checked={settings.fullscreenFocus} onChange={(fullscreenFocus) => {
+              update((s) => ({ ...s, fullscreenFocus }));
+              if (fullscreenFocus && status.focused) {
+                void chrome.tabs.sendMessage(status.tabId, 'chatreader:fullscreen').then(() => window.close()).catch(() => setStatus(null));
+              }
+            }} />
           </div>
         )}
         <div className="row">

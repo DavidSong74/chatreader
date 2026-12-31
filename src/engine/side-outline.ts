@@ -16,7 +16,7 @@ export function createSideOutline(doc: Document, adapter: Adapter, outline: Retu
   markers.setAttribute('aria-expanded', 'false');
   const panel = doc.createElement('nav');
   panel.setAttribute('aria-label', 'Conversation outline');
-  panel.hidden = true;
+  panel.inert = true;
   root.append(markers, panel);
 
   let side: Settings['outlineSide'] = 'off';
@@ -56,11 +56,20 @@ export function createSideOutline(doc: Document, adapter: Adapter, outline: Retu
     if (!frame && entries.length) frame = requestAnimationFrame(highlight);
   }
 
+  let closing = 0;
   function close() {
     clearTimeout(closeTimer);
-    panel.hidden = true;
-    panel.replaceChildren();
+    if (panel.inert) return;
+    panel.inert = true;
     markers.setAttribute('aria-expanded', 'false');
+    // Keep the labels through the slide-out. Re-entry reverses the CSS
+    // transitions and invalidates cleanup from the previous close.
+    const ticket = ++closing;
+    const motion = panel.getAnimations();
+    if (!motion.length) panel.replaceChildren();
+    else void Promise.allSettled(motion.map((a) => a.finished)).then(() => {
+      if (panel.inert && ticket === closing) panel.replaceChildren();
+    });
   }
 
   function renderList() {
@@ -112,7 +121,7 @@ export function createSideOutline(doc: Document, adapter: Adapter, outline: Retu
         if (!entries[Math.floor(i * entries.length / count)]!.level) mark.className = 'question';
         return mark;
       }));
-      if (!panel.hidden) {
+      if (!panel.inert) {
         cancelAnimationFrame(frame);
         highlight();
         renderList();
@@ -123,19 +132,19 @@ export function createSideOutline(doc: Document, adapter: Adapter, outline: Retu
 
   function open() {
     clearTimeout(closeTimer);
-    if (!panel.hidden) return;
+    if (!panel.inert) return;
     refresh();
     if (!entries.length) return;
     cancelAnimationFrame(frame);
     highlight();
     markers.setAttribute('aria-expanded', 'true');
-    panel.hidden = false;
+    panel.inert = false;
     renderList();
   }
 
   host.addEventListener('pointerenter', (e) => { if (e.isTrusted && e.pointerType === 'mouse') open(); });
   host.addEventListener('pointerleave', () => {
-    if (!root.activeElement) closeTimer = window.setTimeout(close, 180);
+    if (!root.activeElement) closeTimer = window.setTimeout(close, 65);
   });
   markers.onclick = () => {
     open();
@@ -181,5 +190,5 @@ export function createSideOutline(doc: Document, adapter: Adapter, outline: Retu
     refresh();
   }
 
-  return { setSide, refresh, close, get expanded() { return !panel.hidden; } };
+  return { setSide, refresh, close, get expanded() { return !panel.inert; } };
 }

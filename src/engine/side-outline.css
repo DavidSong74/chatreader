@@ -57,7 +57,11 @@ i.active { width: 20px; opacity: .95; }
 nav {
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
+  --offset: 26px;
+  transform: translate(var(--offset), -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 125ms cubic-bezier(.4, 0, .8, .35), opacity 115ms ease-in;
   right: 100%;
   width: min(288px, calc(100vw - 68px));
   max-height: min(66vh, 560px);
@@ -70,7 +74,13 @@ nav {
   padding: 9px;
   scrollbar-width: thin;
 }
-:host([data-chatreader-outline="left"]) nav { right: auto; left: 100%; }
+:host([data-chatreader-outline="left"]) nav { --offset: -26px; right: auto; left: 100%; }
+nav:not([inert]) {
+  transform: translate(0, -50%);
+  opacity: 1;
+  pointer-events: auto;
+  transition: transform 165ms cubic-bezier(.16, 1, .3, 1), opacity 120ms ease-out;
+}
 nav button {
   width: 100%;
   text-align: start;
@@ -86,4 +96,4 @@ nav button.question { color: inherit; font-weight: 600; }
 nav button.question:not(:first-child) { margin-top: 6px; }
 nav button[aria-current] { color: light-dark(#1766ba, #8abfff); }
 nav button:hover, nav button:focus-visible { background: color-mix(in srgb, currentColor 9%, transparent); }
-@media (prefers-reduced-motion: reduce) { i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { i, nav, nav:not([inert]) { transition: none; } }

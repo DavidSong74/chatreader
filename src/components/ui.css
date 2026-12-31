@@ -64,6 +64,7 @@ body.popup { width: 340px; }
 .site strong, .site small { display: block; }
 .site strong { font-weight: 600; }
 .pop .row { grid-template-columns: 58px minmax(0, 1fr); }
+.pop .fullscreen-option { display: flex; justify-content: space-between; min-height: 32px; margin: -3px 0 7px; }
 /* The link under the controls covers this, with room to read it. */
 .pop .own { display: none; }
 .pop .slider { grid-template-columns: minmax(0, 1fr) 72px; }

@@ -37,13 +37,13 @@ After changing the code, run `npm run build` again, press the reload arrow on th
 
 **Popup** (toolbar icon): turn chatreader on or off everywhere or on this site, pick a theme, and set the font, size and width. **Native look** puts the site back. If the site has settings of its own, the popup changes those; otherwise it changes the shared ones.
 
-**Side outline** shows a small stack of marks on the right edge of the chat. Hover or click to see your questions and nested headings. The brighter mark follows your reading position. Click a row to jump. In **All settings → Layout → Side outline**, choose Right, Left or Popup only. The toolbar popup still has its own **Outline** with a Refresh button.
+**Side outline** shows a small stack of marks on the right edge of the chat. Hover or click to slide the outline into view. Move away to dismiss a hover preview. The panel skips animations when you prefer reduced motion. The brighter mark follows your reading position. Click a row to jump. In **All settings → Layout → Side outline**, choose Right, Left or Popup only. The toolbar popup still has its own **Outline** with a Refresh button.
 
 ![Expanded side outline in Medium Dark](docs/images/side-outline.png)
 
 **Focus mode** hides the sidebar, header and message box in this tab. Press **Escape** on the chat page, use the same shortcut again or click **Exit focus** in the popup. Drafts stay in the message box. Navigating to another chat exits focus mode.
 
-**Fullscreen** is optional. Enable **All settings → Layout → Fullscreen in focus mode** to ask the browser to hide the tabs and address bar too. The focus shortcut is the most direct way in. If the popup needs another click, choose **Enter fullscreen** on the chat. Leave with Escape or the same shortcut.
+**Fullscreen** is optional. Turn on **Fullscreen in focus mode** in the toolbar popup or under **All settings → Layout** to hide the tabs and address bar too. The focus shortcut is the most direct way in. If the popup needs another click, choose **Enter fullscreen** on the chat. Leave with Escape or the same shortcut.
 
 **Shortcuts** start unassigned. Go to **All settings → Shortcuts**, click **Set shortcut** and press the keys you want. They work on supported pages and in the popup.
 
@@ -88,6 +88,7 @@ npm run typecheck
 npm test            # unit tests
 npm run test:e2e    # the built extension on recreated pages, in Chromium
 npm run test:live   # the built extension on the real sites, signed out
+node e2e/comet.mjs  # macOS only, checks the installed Comet with a temporary profile
 ```
 
 The browser tests need Chromium once: `npx playwright install chromium`. Run `npm run build` before either of them.

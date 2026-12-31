@@ -1,6 +1,8 @@
 /** Only exit fullscreen that this focus session requested. Leave site media alone. */
 export function createFullscreen(doc: Document, onExit: () => void) {
-  let session: object | null = null;
+  let session: string | null = null;
+  let windowToken: string | null = null;
+  let checkTimer = 0;
   let prompt: HTMLElement | null = null;
   let timer = 0;
 
@@ -33,6 +35,18 @@ export function createFullscreen(doc: Document, onExit: () => void) {
     timer = window.setTimeout(dismiss, 10000);
   }
 
+  function requestWindow(token: string, enter: boolean) {
+    if (chrome.runtime?.id) void chrome.runtime.sendMessage({
+      type: 'chatreader:window', enter, token, viewportHeight: window.innerHeight,
+    }).catch(() => {});
+  }
+
+  function releaseWindow() {
+    clearTimeout(checkTimer);
+    if (windowToken) requestWindow(windowToken, false);
+    windowToken = null;
+  }
+
   function changed() {
     if (session && !doc.fullscreenElement) {
       session = null;
@@ -40,9 +54,11 @@ export function createFullscreen(doc: Document, onExit: () => void) {
     }
   }
   doc.addEventListener('fullscreenchange', changed);
+  window.addEventListener('pagehide', onExit);
 
   function leave() {
     dismiss();
+    releaseWindow();
     if (!session) return;
     session = null;
     if (doc.fullscreenElement === doc.documentElement) void doc.exitFullscreen().catch(() => {});
@@ -50,9 +66,17 @@ export function createFullscreen(doc: Document, onExit: () => void) {
 
   function enter(retry = true) {
     if (session || doc.fullscreenElement || !doc.fullscreenEnabled) return;
-    const request = session = {};
+    const request = session = crypto.randomUUID();
     void doc.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => {
       if (!session && doc.fullscreenElement === doc.documentElement) return doc.exitFullscreen();
+      if (session !== request) return;
+      // Comet can report document fullscreen while its tabs and toolbar still
+      // occupy the top of the window. Let the native transition settle first.
+      checkTimer = window.setTimeout(() => {
+        if (session !== request || doc.hidden || doc.fullscreenElement !== doc.documentElement) return;
+        windowToken = request;
+        requestWindow(request, true);
+      }, 750);
     }).catch(() => {
       if (session !== request) return;
       session = null;
@@ -64,6 +88,7 @@ export function createFullscreen(doc: Document, onExit: () => void) {
     enter, leave,
     dispose() {
       doc.removeEventListener('fullscreenchange', changed);
+      window.removeEventListener('pagehide', onExit);
       leave();
     },
   };
