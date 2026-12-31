@@ -1,33 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@/components/ui.css';
+import { Outline } from '@/components/Outline';
 import { FieldRow } from '@/components/FieldRow';
 import { Toggle } from '@/components/Toggle';
 import { useSettings } from '@/components/useSettings';
 import type { Status } from '@/engine/lifecycle';
 import { NATIVE_PRESET_ID } from '@/settings/presets';
 import {
-  allPresets, applyPreset, clearOverrides, isEdited, patchPlatform, presetIdFor, scopeForEdit,
+  allPresets, applyPreset, applyShortcut, clearOverrides, isEdited, patchPlatform, presetIdFor, scopeForEdit,
 } from '@/settings/operations';
-import type { AppearanceKey } from '@/settings/schema';
+import type { AppearanceKey, Settings } from '@/settings/schema';
 import { listenForShortcuts, type Shortcuts } from '@/settings/shortcuts';
 
 const QUICK: [AppearanceKey, string][] = [['bodyFont', 'Font'], ['bodySize', 'Size'], ['readingWidth', 'Width']];
 
 /** Asks the open tab which site it is. Needs no permission to read its address. */
-function useStatus(): Status | null | undefined {
-  const [status, setStatus] = useState<Status | null>();
+function useStatus(settings: Settings | null) {
+  const [status, setStatus] = useState<(Status & { tabId: number }) | null>();
+  const site = status && settings?.platforms[status.platform];
   useEffect(() => {
+    let stale = false;
     void (async () => {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       const reply = tab?.id === undefined ? null : await chrome.tabs.sendMessage(tab.id, 'chatreader:status').catch(() => null);
-      setStatus((reply as Status | undefined) ?? null);
+      if (!stale) setStatus(reply ? { ...reply, tabId: tab!.id } : null);
     })();
-  }, []);
-  return status;
+    return () => { stale = true; };
+  }, [settings?.enabled, settings?.activePresetId, site?.enabled, site?.presetId]);
+  return [status, setStatus] as const;
 }
 
-function describe({ builds }: Status): string {
+function describe({ builds, warning }: Status): string {
+  if (warning) return 'Answer layout not recognized';
   const answers = builds.reduce((sum, b) => sum + b.answers, 0);
   if (!answers) return 'No answers recognized on this page';
   return `${answers} ${answers === 1 ? 'answer' : 'answers'} on this page`;
@@ -35,17 +40,28 @@ function describe({ builds }: Status): string {
 
 function Popup() {
   const [settings, update] = useSettings();
-  const status = useStatus();
+  const [status, setStatus] = useStatus(settings);
+  const [outline, setOutline] = useState(false);
+  async function focus() {
+    if (!status) return;
+    const focused = await chrome.tabs.sendMessage(status.tabId, 'chatreader:focus').catch(() => null);
+    setStatus(focused === null ? null : { ...status, focused });
+  }
   const shortcuts = useRef<Shortcuts>(undefined);
   shortcuts.current = settings?.shortcuts;
   // The panel holds the keyboard while open, so the same keys must work in it.
   useEffect(() => listenForShortcuts(window, () => shortcuts.current, (id) => {
     if (id === 'panel') window.close();
-    else update((s) => ({ ...s, enabled: !s.enabled }));
-  }), [update]);
+    else if (id === 'focus') void focus();
+    else if (status) update((s) => applyShortcut(s, status.platform, id));
+    else if (id === 'toggle') update((s) => ({ ...s, enabled: !s.enabled }));
+  }), [update, status]);
   if (!settings || status === undefined) return null;
   const site = status?.platform ?? null;
   const own = site && settings.platforms[site];
+  if (outline && status && settings.enabled && own?.enabled) {
+    return <Outline tabId={status.tabId} back={() => setOutline(false)} />;
+  }
   const themeScope = scopeForEdit(settings, site);
   const hasOwn = own && (own.presetId || Object.keys(own.overrides).length > 0);
 
@@ -70,7 +86,22 @@ function Popup() {
         )}
       </section>
 
+      {status?.warning && <p className="warning" role="status">Reload this chat. If the warning stays, {status.label} may have changed its layout.</p>}
       <fieldset disabled={!settings.enabled || own?.enabled === false}>
+        {status && (
+          <div className="reading-tools">
+            <button type="button" onClick={() => setOutline(true)}>
+              <svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 4h2m3 0h9M2 9h2m3 0h9M2 14h2m3 0h9" /></svg>
+              Outline
+            </button>
+            <button type="button" aria-pressed={status.focused} disabled={!status.canFocus && !status.focused}
+              title={status.canFocus ? 'Hide the sidebar, header and message box. Press Esc to exit.' : 'Open a conversation to use focus mode.'}
+              onClick={() => void focus()}>
+              <svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 6V2h4m6 0h4v4m0 6v4h-4m-6 0H2v-4" /></svg>
+              {status.focused ? 'Exit focus' : 'Focus mode'}
+            </button>
+          </div>
+        )}
         <div className="row">
           <div className="row-label"><span>Theme</span>{isEdited(settings, themeScope) && <small>Edited</small>}</div>
           <select aria-label="Theme" value={presetIdFor(settings, themeScope)} onChange={(e) => update((s) => applyPreset(s, themeScope, e.target.value))}>

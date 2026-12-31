@@ -10,7 +10,9 @@ export default defineContentScript({
   async main(ctx) {
     const adapter = adapterFor(location.hostname);
     if (!adapter) return;
-    const engine = createEngine(adapter, document);
+    const engine = createEngine(adapter, document, (warning) => {
+      if (ctx.isValid) void chrome.runtime.sendMessage({ type: 'chatreader:badge', warning });
+    });
 
     let shortcuts: Shortcuts | undefined;
     const apply = (settings: Settings) => {
@@ -18,19 +20,28 @@ export default defineContentScript({
       engine.apply(settings);
     };
     const unwatch = watchSettings(apply);
-    const unlisten = listenForShortcuts(window, () => shortcuts, (id) => { void chrome.runtime.sendMessage(`chatreader:${id}`); });
+    const unlisten = listenForShortcuts(window, () => shortcuts, (id) => {
+      if (id === 'focus') engine.toggleFocus();
+      else void chrome.runtime.sendMessage({ type: 'chatreader:shortcut', id });
+    });
     const onMessage = (message: unknown, _: unknown, reply: (r: unknown) => void) => {
       if (message === 'chatreader:status') reply(engine.status());
+      if (message === 'chatreader:focus') reply(engine.toggleFocus());
+      if (message === 'chatreader:outline') reply(engine.outline());
+      if (typeof message === 'object' && message && 'jump' in message && typeof message.jump === 'string') {
+        reply(engine.jump(message.jump));
+      }
     };
     chrome.runtime.onMessage.addListener(onMessage);
 
-    // Updating or removing the extension orphans this script; leave no trace.
     ctx.onInvalidated(() => {
       engine.dispose();
       unwatch();
       unlisten();
+      if (chrome.runtime?.id) chrome.runtime.onMessage.removeListener(onMessage);
     });
 
-    apply(await loadSettings());
+    const initial = await loadSettings();
+    if (ctx.isValid && !shortcuts) apply(initial);
   },
 });

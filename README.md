@@ -37,7 +37,19 @@ After changing the code, run `npm run build` again, press the reload arrow on th
 
 **Popup** (toolbar icon): turn chatreader on or off everywhere or on this site, pick a theme, and set the font, size and width. **Native look** puts the site back. If the site has settings of its own, the popup changes those; otherwise it changes the shared ones.
 
-**Shortcuts** are yours to choose; none are set at first. On the Shortcuts page, click a button and press the keys you want, for opening the popup or for turning chatreader on and off. They work while a ChatGPT, Gemini or Claude page has focus.
+**Outline** lists your questions and the headings in each answer. Click an entry to jump there. The highlighted row shows your current section. Use **Refresh** after an answer streams in or the site loads older messages.
+
+**Focus mode** hides the sidebar, header and message box in this tab. Press **Escape** on the chat page, use the same shortcut again or click **Exit focus** in the popup. Drafts stay in the message box. Navigating to another chat exits focus mode.
+
+**Shortcuts** start unassigned. Go to **All settings → Shortcuts**, click **Set shortcut** and press the keys you want. They work on supported pages and in the popup.
+
+- Open the popup, switch chatreader on or off, or toggle focus mode.
+- Change text size by 1 px or column width by 40 px. Width keys leave full-width mode. These actions follow the popup's site overrides and respect the Typography and Layout switches.
+- Cycle through all themes in menu order. Save any edits you want to keep as a theme first.
+
+**An ! on the icon** means chatreader sees a possible answer but can’t recognize the layout. Reload the tab and check the popup. The [troubleshooting guide](docs/troubleshooting.md) explains the limits of this check.
+
+<img src="docs/images/outline.png" width="300" alt="Outline showing a question and nested headings">
 
 **All settings** opens the full page, with a live preview:
 
@@ -62,7 +74,7 @@ $prose p { hyphens: auto !important; }
 
 ## Privacy
 
-The extension asks for one permission, `storage`, and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. It makes no network requests, and never stores or sends conversation text. Custom CSS you write can load remote files if you put a URL in it.
+The extension asks for one permission, `storage`, and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. When you open Outline, the content script reads short question and heading labels for display in the popup. They stay in memory inside the browser and are never saved. The self-check looks at page structure and sends only a yes/no warning to the extension worker. The extension makes no network requests. Custom CSS you write can load remote files if you put a URL in it.
 
 ## Develop
 

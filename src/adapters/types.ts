@@ -24,6 +24,11 @@ export interface Adapter {
   hosts: readonly string[];
   builds: readonly Build[];
 
+  /** Independent turn markers survive changes to the inner prose markup. */
+  assistantTurns: readonly string[];
+  /** Page header and composer, in addition to the sidebar. */
+  focusChrome: readonly string[];
+
   /** Containers of ordinary assistant prose. Everything typographic hangs off these. */
   prose: readonly string[];
   /** Subtrees inside prose that keep their own look: controls, cards, citations. */

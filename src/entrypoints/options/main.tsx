@@ -13,7 +13,7 @@ import {
   clearOverrides, exportSettings, findPreset, importJson, patchPlatform, resolveAppearance, setShortcut, setValues, type Scope,
 } from '@/settings/operations';
 import { APPEARANCE_KEYS, FIELDS, type AppearanceKey, type Section, type Settings } from '@/settings/schema';
-import type { ShortcutId } from '@/settings/shortcuts';
+import { SHORTCUT_LABELS, SHORTCUT_IDS } from '@/settings/shortcuts';
 
 const TABS = [
   ['themes', 'Themes'], ['typography', 'Typography'], ['colors', 'Colors'], ['layout', 'Layout'],
@@ -95,18 +95,17 @@ function CustomCss({ scope, settings, update }: PaneProps) {
   );
 }
 
-const SHORTCUTS: [ShortcutId, string][] = [['panel', 'Open the panel'], ['toggle', 'Turn chatreader on or off']];
-
 function Shortcuts({ settings, update }: PaneProps) {
   return (
     <>
       <p className="lede">Click a button, then press the keys you want. Shortcuts work on ChatGPT, Gemini and Claude pages, in place of anything the site uses them for.</p>
-      {SHORTCUTS.map(([id, label]) => (
+      {SHORTCUT_IDS.map((id) => (
         <section className="row site-row" key={id}>
-          <span>{label}</span>
-          <ShortcutRecorder label={label} value={settings.shortcuts[id]} onChange={(combo) => update((s) => setShortcut(s, id, combo))} />
+          <span>{SHORTCUT_LABELS[id]}</span>
+          <ShortcutRecorder label={SHORTCUT_LABELS[id]} value={settings.shortcuts[id]} onChange={(combo) => update((s) => setShortcut(s, id, combo))} />
         </section>
       ))}
+      <p className="lede after">Escape exits focus mode. Size changes by 1 px and width by 40 px. Next theme replaces unsaved edits.</p>
       <p className="lede after">Chrome keeps a few combinations for itself, such as {onMac ? '⌘T and ⌘W' : 'Ctrl+T and Ctrl+W'}. Those can’t be used.</p>
     </>
   );

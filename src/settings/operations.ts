@@ -162,3 +162,33 @@ export function setShortcut(s: Settings, id: ShortcutId, combo: string | null): 
   const free = SHORTCUT_IDS.map((k) => [k, combo && s.shortcuts[k] === combo ? null : s.shortcuts[k]]);
   return { ...s, shortcuts: { ...(Object.fromEntries(free) as Shortcuts), [id]: combo } };
 }
+
+/** The page and the popup use the same increments and the same scope as the sliders. */
+export function applyShortcut(s: Settings, site: PlatformId, id: ShortcutId): Settings {
+  if (id === 'toggle') return { ...s, enabled: !s.enabled };
+  if (!s.enabled || !s.platforms[site].enabled) return s;
+  if (id === 'nextTheme') {
+    const scope = scopeForEdit(s, site);
+    const presets = allPresets(s);
+    const current = presets.findIndex((p) => p.id === presetIdFor(s, scope));
+    return applyPreset(s, scope, presets[(current + 1) % presets.length]!.id);
+  }
+  const look = resolveAppearance(s, site);
+  if (id === 'larger' || id === 'smaller') {
+    if (!look.typographyOn) return s;
+    if (id === 'smaller' && look.bodySize <= 10) return s;
+    const bodySize = id === 'larger' ? look.bodySize + 1 : Math.max(10, look.bodySize - 1);
+    return setValues(s, scopeForEdit(s, site, 'bodySize'), { bodySize });
+  }
+  if (id === 'wider' || id === 'narrower') {
+    if (!look.layoutOn) return s;
+    if (id === 'narrower' && look.readingWidth <= 320) return s;
+    const readingWidth = id === 'wider' ? look.readingWidth + 40 : Math.max(320, look.readingWidth - 40);
+    const scope = scopeForEdit(s, site, 'readingWidth');
+    if (!look.fullWidth) return setValues(s, scope, { readingWidth });
+    // Leaving a site's full-width mode must not change other sites.
+    const local = scope === site || scopeForEdit(s, site, 'fullWidth') === site;
+    return setValues(s, local ? site : 'all', { readingWidth, fullWidth: false });
+  }
+  return s;
+}

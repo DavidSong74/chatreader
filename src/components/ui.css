@@ -136,3 +136,22 @@ body.options { height: 100vh; overflow: hidden; }
   .row { grid-template-columns: 1fr; gap: 4px; padding: 8px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.reading-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+.reading-tools button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.reading-tools button[aria-pressed="true"] { background: var(--strong); color: var(--bg); }
+.reading-tools button:disabled { opacity: 0.45; background: none; }
+.reading-tools svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; }
+.warning { color: #ffc195; font-size: 13px; margin: 12px 0; }
+.outline > header { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.outline > header button { font-size: 13px; padding: 5px 9px; }
+.outline > small, .outline > p { display: block; padding: 14px 0 0; }
+.outline nav { max-height: 450px; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; }
+.outline nav button { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; border: 0; text-align: start; }
+.outline nav button:focus-visible { outline-offset: -2px; }
+.outline nav bdi { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.outline .question { margin-top: 5px; font: 600 16px/1.35 var(--serif); }
+.outline .question span { color: var(--quiet); min-width: 16px; font: 12px system-ui; }
+.outline .heading { color: var(--quiet); font-size: 13px; }
+.outline nav button[aria-current] { color: var(--strong); background: var(--raised); box-shadow: inset 2px 0 var(--quiet); }
+.outline nav button:hover { color: var(--strong); background: var(--field); }

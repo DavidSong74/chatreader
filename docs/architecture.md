@@ -1,6 +1,6 @@
 # How it works
 
-chatreader turns settings into one stylesheet and attaches it to the page. It adds no elements and rewrites no text.
+chatreader turns settings into CSS and attaches it to the page. It adds no elements and rewrites no text.
 
 ```
 settings (chrome.storage.local)
@@ -16,13 +16,17 @@ adapter (this site's selectors) ───────┘
 | `src/settings` | What can be set. `schema.ts` lists every field once; defaults, validation and controls all read from it. `operations.ts` holds every change as a pure function |
 | `src/adapters` | What each site looks like inside. Data only, no logic |
 | `src/engine` | Builds the CSS and attaches or removes it |
-| `src/components`, `src/entrypoints` | Popup, settings page, content script, and a background script that opens the popup and flips the switch for shortcuts |
+| `src/components`, `src/entrypoints` | Popup, settings page, content script, and a background script that serializes shortcut edits and manages per-tab badges |
 
 ## Decisions
 
 **Constructed stylesheets, not `<style>` tags.** They leave the DOM alone, so they can't break a site's hydration, and they come last in the cascade. Removing them restores the site exactly, without a reload. If a site replaces its sheet list, chatreader reattaches after navigation or when the tab becomes visible.
 
-**No observer on the conversation.** CSS applies to new text by itself, so streaming and in-app navigation cost nothing.
+**Outline on demand.** The popup asks the content script for short labels from the same user bubbles and heading selectors used for styling. It renders labels as plain text. A weak map assigns random IDs to DOM elements. The jump handler checks that the chosen element still exists, so a new message inserted earlier cannot redirect a jump. Closing the popup drops its list.
+
+**Focus mode belongs to one document.** An extra constructed sheet hides the adapter's sidebar and page controls. The composer stays mounted. Escape, navigation and disabling the extension detach the sheet. No focus state is written to storage.
+
+**Self-check.** CSS styles streamed text automatically. A separate observer watches structural changes and selected attributes while styling is enabled. After a pause, the check compares independent assistant turn markers with the recognized prose selectors, without reading text. Two failed checks trigger a tab-specific badge. Recovery, navigation or disabling styling clears it.
 
 **The site's light or dark mode follows the theme.** Paper on a site in dark mode would leave dark menus, edges and code, so chatreader switches the mode attribute on `<html>` or `<body>`, remembers what the site had, and puts it back afterwards. ChatGPT and Claude repeat the mode on elements inside the page. Those copies are switched too, and only while theme and site disagree does an observer look for new ones, at most once per frame. It reads that attribute, never text.
 

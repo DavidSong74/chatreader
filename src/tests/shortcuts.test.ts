@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaults } from '@/settings/defaults';
-import { setShortcut } from '@/settings/operations';
+import { applyPreset, applyShortcut, resolveAppearance, saveAsPreset, setShortcut, setValues } from '@/settings/operations';
 import { comboOf, describeShortcut, isShortcut } from '@/settings/shortcuts';
 import { cleanSettings } from '@/settings/validate';
 
@@ -24,9 +24,53 @@ describe('shortcuts', () => {
   });
   it('gives a combination to one action only', () => {
     const s = setShortcut(setShortcut(createDefaults(), 'panel', 'Alt+KeyR'), 'toggle', 'Alt+KeyR');
-    expect(s.shortcuts).toEqual({ panel: null, toggle: 'Alt+KeyR' });
-    expect(setShortcut(s, 'toggle', null).shortcuts).toEqual({ panel: null, toggle: null });
-    expect(cleanSettings({ shortcuts: { panel: 'Alt+KeyR', toggle: 'Alt+KeyR' } }).shortcuts).toEqual({ panel: 'Alt+KeyR', toggle: null });
+    expect(s.shortcuts).toEqual({ ...createDefaults().shortcuts, panel: null, toggle: 'Alt+KeyR' });
+    expect(setShortcut(s, 'toggle', null).shortcuts).toEqual({ ...createDefaults().shortcuts, panel: null, toggle: null });
+    expect(cleanSettings({ shortcuts: { panel: 'Alt+KeyR', toggle: 'Alt+KeyR' } }).shortcuts).toEqual({ ...createDefaults().shortcuts, panel: 'Alt+KeyR', toggle: null });
     expect(cleanSettings({ shortcuts: { panel: 'x' } }).shortcuts.panel).toBeNull();
+  });
+});
+
+describe('reading actions', () => {
+  it('preserves earlier key assignments and removes duplicates on import', () => {
+    const s = cleanSettings({ shortcuts: { panel: 'F9', toggle: 'F8', larger: 'F9', focus: 'Alt+KeyF' } });
+    expect(s.shortcuts).toEqual({ ...createDefaults().shortcuts, panel: 'F9', toggle: 'F8', focus: 'Alt+KeyF' });
+    expect(setShortcut(s, 'wider', 'Alt+KeyF').shortcuts.focus).toBeNull();
+  });
+
+  it('follows global edits and respects site-specific sizing', () => {
+    const s = setValues(createDefaults(), 'claude', { bodySize: 34 });
+    const next = applyShortcut(applyShortcut(s, 'claude', 'larger'), 'chatgpt', 'smaller');
+    expect(resolveAppearance(next, 'claude').bodySize).toBe(35);
+    expect(next.appearance.bodySize).toBe(22);
+    expect(applyShortcut(next, 'gemini', 'narrower').appearance.readingWidth).toBe(680);
+  });
+
+  it('exits full width without changing another site’s layout', () => {
+    const s = setValues(createDefaults(), 'gemini', { fullWidth: true });
+    const next = applyShortcut(s, 'gemini', 'wider');
+    expect(resolveAppearance(next, 'gemini')).toMatchObject({ fullWidth: false, readingWidth: 760 });
+    expect(next.appearance).toEqual(s.appearance);
+  });
+
+  it('cycles through saved presets and wraps within a site', () => {
+    const s = saveAsPreset(createDefaults(), 'all', 'Home');
+    const native = applyPreset(s, 'claude', 'native');
+    const home = applyShortcut(native, 'claude', 'nextTheme');
+    expect(home.platforms.claude.presetId).toBe(s.activePresetId);
+    const again = applyShortcut(home, 'claude', 'nextTheme');
+    expect(again.platforms.claude.presetId).toBe('medium-dark');
+    expect(again.activePresetId).toBe(s.activePresetId);
+  });
+
+  it('respects disabled groups, switches and minimum readable values', () => {
+    const s = applyPreset(createDefaults(), 'all', 'native');
+    expect(applyShortcut(s, 'chatgpt', 'larger')).toBe(s);
+    expect(applyShortcut(s, 'chatgpt', 'narrower')).toBe(s);
+    const off = { ...s, enabled: false };
+    expect(applyShortcut(off, 'chatgpt', 'nextTheme')).toBe(off);
+    const small = setValues(createDefaults(), 'all', { readingWidth: 310, bodySize: 10 });
+    expect(applyShortcut(small, 'gemini', 'smaller')).toBe(small);
+    expect(applyShortcut(small, 'gemini', 'narrower')).toBe(small);
   });
 });

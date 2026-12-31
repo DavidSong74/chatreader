@@ -12,6 +12,12 @@ export const claude: Adapter = {
     { label: 'legacy', detect: '.font-claude-response, .font-claude-message', evidence: 'reported' },
   ],
 
+  assistantTurns: [REPLY, '[data-cds="AssistantMessage"]'],
+  focusChrome: [
+    '[data-testid="chat-header"]', '[data-cds="ChatHeader"]', '.dframe-content > header',
+    '[data-testid="chat-input"]', '[data-cds="Composer"]', '[data-testid="composer"]',
+    'fieldset:has([data-testid="chat-input"], .ProseMirror[contenteditable="true"])',
+  ],
   // Thinking and tool rows reuse the markdown class; they are not the answer.
   prose: [
     `${REPLY} .standard-markdown:not([data-cds="TurnStatus"] *)`,

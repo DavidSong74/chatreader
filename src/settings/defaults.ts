@@ -1,3 +1,4 @@
+import { readShortcuts } from './shortcuts';
 import { DEFAULT_PRESET_ID, mediumDark } from './presets';
 import type { PlatformSettings, Settings } from './schema';
 
@@ -12,5 +13,5 @@ export const createDefaults = (): Settings => ({
   platforms: { chatgpt: platform(), gemini: platform(), claude: platform() },
   customCssOn: true,
   customCss: '',
-  shortcuts: { panel: null, toggle: null },
+  shortcuts: readShortcuts(),
 });

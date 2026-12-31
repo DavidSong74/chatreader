@@ -27,7 +27,15 @@ Light themes (Paper, Light Editorial) on a site in dark mode:
 
 The live Claude chat had paragraphs, lists and code, but no headings, tables or quotes. Those are covered only by the recreated page.
 
+## Reading tools in 1.1
+
+Tested Outline and Focus mode in Chromium on public ChatGPT and Gemini share pages. Questions and headings appeared, jumping worked, and the visible page controls disappeared and returned. Claude's public answer did not load. Tests on seven recreated pages cover these tools, including preserving drafts. Shortcut edits and simulated layout changes were checked locally. Comet and signed-in sessions remain unverified.
+
 ## Known limits
+
+- Outline can only list questions and headings the site has loaded. Bold paragraphs are not headings.
+- Focus mode may leave controls visible on an unfamiliar layout. It requires a conversation and exits on navigation.
+- The warning needs evidence of an answer. It can miss a redesign that removes all known turn markers, a partial failure affecting only some replies, or a style change that leaves markup intact.
 
 - Fonts must be on your computer. Charter ships with macOS; elsewhere the theme falls back to Georgia. The font menu marks what isn't installed.
 - Tabs open before the extension was installed or updated need one reload.

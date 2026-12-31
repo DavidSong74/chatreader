@@ -1,4 +1,4 @@
-import { isShortcut } from './shortcuts';
+import { readShortcuts } from './shortcuts';
 import { createDefaults } from './defaults';
 import { BUILT_IN_PRESETS, mediumDark } from './presets';
 import {
@@ -104,8 +104,6 @@ export function cleanSettings(input: unknown): Settings {
   }
 
   const keys = isObject(input.shortcuts) ? input.shortcuts : {};
-  const panel = isShortcut(keys.panel) ? keys.panel : null;
-  const toggle = isShortcut(keys.toggle) && keys.toggle !== panel ? keys.toggle : null;
 
   return {
     version: 1,
@@ -116,6 +114,6 @@ export function cleanSettings(input: unknown): Settings {
     platforms,
     customCssOn: bool(input.customCssOn, true),
     customCss: text(input.customCss),
-    shortcuts: { panel, toggle },
+    shortcuts: readShortcuts(keys),
   };
 }

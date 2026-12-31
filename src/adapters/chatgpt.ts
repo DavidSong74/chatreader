@@ -17,6 +17,16 @@ export const chatgpt: Adapter = {
     { label: 'legacy', detect: '[data-message-author-role="assistant"] .markdown', evidence: 'reported' },
   ],
 
+  assistantTurns: [
+    '[data-message-role="assistant"]', '[data-message-author-role="assistant"]',
+    '[data-chatgpt-search-unit-key$=":assistant"]', '[data-turn="assistant"]',
+  ],
+  focusChrome: [
+    'header[data-slot="header"]', '#page-header', '[data-app-shell-main-titlebar]',
+    'nav[aria-label]:not(main *, [role="dialog"] *)', 'aside.app-shell-left-panel', '#ds-sidebar',
+    'footer[data-ds-composer]', '#thread-bottom-container', '[data-slot="composer"]',
+    'main form:has(#prompt-textarea)', '[data-testid="composer"]', '[data-composer-layout]',
+  ],
   prose: [
     '[data-assistant-markdown-root]',
     // The tertiary tone marks progress notes ("Opening the config now").

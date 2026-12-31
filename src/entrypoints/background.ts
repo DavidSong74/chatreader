@@ -1,17 +1,31 @@
+import { adapterFor } from '@/adapters';
+import { applyShortcut } from '@/settings/operations';
+import { SHORTCUT_IDS } from '@/settings/shortcuts';
 import { loadSettings, saveSettings } from '@/settings/storage';
 
-/** Shortcuts are caught on the page, which has no way to open the panel itself. */
 export default defineBackground(() => {
-  chrome.runtime.onMessage.addListener((message: unknown, sender) => {
-    if (message === 'chatreader:toggle') void toggle();
-    if (message === 'chatreader:panel') void openPanel(sender.tab?.windowId);
+  // Serialize read-modify-write so rapid presses don't overwrite one another.
+  let edits = Promise.resolve();
+  chrome.runtime.onMessage.addListener((message, sender) => {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined || !sender.url || sender.frameId !== 0) return;
+    const site = adapterFor(new URL(sender.url).hostname);
+    if (!site) return;
+    if (message?.type === 'chatreader:badge') {
+      const text = message.warning ? '!' : '';
+      void chrome.action.setBadgeBackgroundColor({ tabId, color: '#ab481e' });
+      void chrome.action.setBadgeText({ tabId, text });
+      void chrome.action.setTitle({ tabId, title: text ? `chatreader can’t recognize answers on ${site.label}` : 'chatreader' });
+    }
+    if (message?.type !== 'chatreader:shortcut' || !SHORTCUT_IDS.includes(message.id)) return;
+    if (message.id === 'panel') return void openPanel(sender.tab?.windowId);
+    edits = edits.then(async () => {
+      const settings = await loadSettings();
+      const next = applyShortcut(settings, site.id, message.id);
+      if (next !== settings) await saveSettings(next);
+    }).catch((error) => console.error('Could not apply shortcut', error));
   });
 });
-
-async function toggle() {
-  const settings = await loadSettings();
-  await saveSettings({ ...settings, enabled: !settings.enabled });
-}
 
 async function openPanel(windowId?: number) {
   try {

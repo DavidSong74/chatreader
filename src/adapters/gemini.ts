@@ -17,6 +17,13 @@ export const gemini: Adapter = {
     { label: 'React app', detect: REACT_REPLY, evidence: 'live' },
   ],
 
+  assistantTurns: ['model-response', 'share-turn-viewer response-container', 'section[data-test-id="model-response"]'],
+  focusChrome: [
+    'main.chat-app > .side-nav-menu-button', 'main.chat-app > top-bar-actions',
+    'bard-sidenav-content > .desktop-ogb-buffer', 'input-container', 'share-viewer .share-viewer_footer',
+    '[data-test-id="top-bar"]', '[data-test-id="input-area"]', '[data-test-id="input-container"]',
+    '[data-testid="chat-input-container"]',
+  ],
   // Scoped to turns: Deep Research and Canvas panels use `.markdown` as well.
   prose: [':is(model-response, share-turn-viewer) .markdown', REACT_REPLY],
   widgets: [

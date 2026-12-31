@@ -100,6 +100,68 @@ await all(async (f, page, { before }) => {
   await page.screenshot({ path: `${artifacts}fixture-${name}.png` });
 });
 
+// Real extension messages and tab-specific toolbar state, with no tabs permission.
+for (const entry of pages) {
+  await entry.page.bringToFront();
+  const worker = session.context.serviceWorkers()[0];
+  const id = await worker.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id);
+  entry.send = (message) => worker.evaluate(([tab, request]) => chrome.tabs.sendMessage(tab, request), [id, message]);
+  entry.badge = () => worker.evaluate((tabId) => chrome.action.getBadgeText({ tabId }), id);
+}
+await all(async (f, page, { send }) => {
+  await page.evaluate(([prose, widget]) => {
+    document.querySelector('main').insertAdjacentHTML('afterbegin', '<header>Chat header</header>');
+    document.querySelector(widget).insertAdjacentHTML('beforeend', '<h3>Skip this tool</h3>');
+    document.querySelector(prose).insertAdjacentHTML('beforeend', '<h2 style="margin-top:2000px">Further reading</h2>');
+  }, [f.prose, f.widget]);
+  const items = await send('chatreader:outline');
+  t.check(f.id + ': question and answer headings only', items.map((i) => i.level + i.label).join('|') === '0How do I brew tea?|1Tea|2Steps|2Further reading', JSON.stringify(items));
+  t.check(f.id + ': jump reaches nested scroller', await send({ jump: items.at(-1).id }) &&
+    await page.getByText('Further reading').evaluate((e) => e.getBoundingClientRect().top < innerHeight));
+  await page.getByText('Further reading').evaluate((e) => e.remove());
+  t.check(f.id + ': removed targets cannot redirect a jump', !(await send({ jump: items.at(-1).id })));
+  await send('chatreader:focus');
+  const sidebar = f.sidebar ?? 'nav.rail';
+  t.check(f.id + ': focus hides controls and keeps prose', !(await page.locator(sidebar).first().isVisible()) &&
+    !(await page.locator('main > header').isVisible()) && !(await page.locator('.composer').isVisible()) &&
+    await page.locator(f.prose + ' p').first().isVisible());
+  await page.keyboard.press('Escape');
+  t.check(f.id + ': Escape restores the draft', await page.locator('.composer').isVisible() && await page.locator('.composer').innerText().then((v) => v.includes('Draft text')));
+  await send('chatreader:focus');
+  await page.evaluate(() => history.pushState({}, '', '/focus-exit'));
+  await settled();
+  t.check(f.id + ': navigating exits focus', await page.locator('.composer').isVisible());
+  await page.goto(f.url);
+});
+t.check('outline text is never saved', !JSON.stringify(await session.read()).includes('brew tea'));
+
+// Simulate renamed prose containers. Leave one empty chat and one intact chat open.
+await all(async (f, page) => {
+  if (f.id === 'chatgpt-legacy') return;
+  if (f.id === 'gemini-angular-share') return page.evaluate(() => document.querySelector('main').replaceChildren());
+  await page.evaluate((s) => {
+    const root = document.querySelector(s);
+    for (const attr of root.getAttributeNames()) root.removeAttribute(attr);
+  }, f.prose);
+});
+await new Promise((r) => setTimeout(r, 3600));
+await all(async (f, page, { badge, send }) => {
+  const broken = !['gemini-angular-share', 'chatgpt-legacy'].includes(f.id);
+  t.check(f.id + ': self-check distinguishes changed answers from blank or healthy chats',
+    await badge() === (broken ? '!' : '') && (await send('chatreader:status')).warning === broken);
+  if (f.id === 'gemini-angular') await page.locator('message-content > div').evaluate((el) => el.className = 'markdown');
+  else if (broken && f.id !== 'claude') await page.goto(f.url);
+});
+const recovered = pages.find(({ f }) => f.id === 'gemini-angular');
+await new Promise((r) => setTimeout(r, 1800));
+t.check('recognizing the answer again clears the badge', await recovered.badge() === '');
+await recovered.page.reload();
+await change((s) => ({ ...s, enabled: false }));
+t.check('disabling clears an active warning', await pages.at(-1).badge() === '');
+await pages.at(-1).page.goto(pages.at(-1).f.url);
+await pages.find(({ f }) => f.id === 'gemini-angular-share').page.reload();
+await change((s) => ({ ...s, enabled: true }));
+
 // Streaming, in-app navigation, and a site replacing the adopted stylesheets.
 await all(async (f, page) => {
   const added = await page.evaluate(([s, html]) => {
@@ -276,9 +338,30 @@ const record = async (name, ...keys) => {
 t.check('shortcuts: none until chosen', Object.values((await session.read()).shortcuts).every((v) => v === null));
 t.check('shortcuts: a bare letter is refused', (await record('Turn', 'e')).toggle === null);
 t.check('shortcuts: recorded', (await record('Turn', 'Control+Shift+Y')).toggle === 'Ctrl+Shift+KeyY');
-t.check('shortcuts: moves to the last action given it', JSON.stringify(await record('Open', 'Control+Shift+Y')) === '{"panel":"Ctrl+Shift+KeyY","toggle":null}');
+t.check('shortcuts: moves to the last action given it', (await record('Open', 'Control+Shift+Y')).panel === 'Ctrl+Shift+KeyY' && (await session.read()).shortcuts.toggle === null);
 await record('Turn', 'Alt+Shift+K');
+await record('Toggle focus', 'Alt+Shift+F');
+await record('Increase', 'Alt+Shift+I');
+await record('Decrease', 'Alt+Shift+D');
+await record('Widen', 'Alt+Shift+W');
+await record('Narrow', 'Alt+Shift+N');
+await record('Next theme', 'Alt+Shift+T');
 await options.screenshot({ path: `${artifacts}options-shortcuts.png` });
+await reopened.bringToFront();
+const press = async (letter) => { await reopened.keyboard.press('Alt+Shift+' + letter); await settled(); };
+await press('F');
+t.check('focus shortcut hides composer', !(await reopened.locator('.composer').isVisible()));
+await press('F');
+t.check('focus shortcut restores composer', await reopened.locator('.composer').isVisible());
+await press('I');
+t.check('text shortcut follows site override', (await look(reopened, '.answer p')).size === '32px' && (await session.read()).appearance.bodySize === 23);
+await press('D');
+await press('W');
+t.check('width shortcut follows global value', (await look(reopened, '.answer p')).width === 760);
+await press('N');
+await press('T');
+t.check('theme shortcut picks Paper', (await session.read()).activePresetId === 'paper');
+await session.useTheme('Medium Dark');
 await reopened.bringToFront();
 await reopened.keyboard.press('Alt+Shift+K');
 await settled();
@@ -293,12 +376,27 @@ t.check('shortcuts: the other opens the panel', (await session.contexts('POPUP')
 await reopened.bringToFront();
 const popup = await session.context.newPage();
 popup.on('pageerror', (e) => errors.push(e.message));
-await popup.setViewportSize({ width: 340, height: 470 });
+await popup.setViewportSize({ width: 340, height: 520 });
 // As a tab, the popup would see itself as the active page; point it at the chat.
 await popup.addInitScript(() => { const q = chrome.tabs.query.bind(chrome.tabs); chrome.tabs.query = async () => (await q({})).slice(-3).filter((_, i) => i === 0); });
 await popup.goto(`chrome-extension://${session.id}/popup.html`);
 await popup.getByRole('switch').first().waitFor();
-await popup.screenshot({ path: `${artifacts}popup.png` });
+await popup.locator('main').screenshot({ path: `${artifacts}popup.png` });
+await popup.getByRole('button', { name: 'Focus mode' }).click();
+await popup.getByRole('button', { name: 'Exit focus' }).waitFor();
+t.check('popup: toggles focus in the right tab', !(await reopened.locator('.composer').isVisible()));
+await popup.getByRole('button', { name: 'Exit focus' }).click();
+await popup.getByRole('button', { name: 'Outline' }).click();
+await popup.getByRole('button', { name: 'Steps' }).waitFor();
+t.check('popup: shows an outline', await popup.locator('nav button').count() === 3);
+await reopened.locator('.answer').evaluate((e) => e.insertAdjacentHTML('beforeend', '<h3>Brewing times</h3>'));
+await popup.getByRole('button', { name: 'Refresh' }).click();
+await popup.getByRole('button', { name: 'Brewing times' }).waitFor();
+await popup.locator('main').screenshot({ path: `${artifacts}outline.png` });
+await popup.getByRole('button', { name: /Back/ }).click();
+await popup.keyboard.press('Alt+Shift+I');
+await settled();
+t.check('popup: size shortcut adjusts text and leaves extension on', (await session.read()).enabled && (await look(reopened, '.answer p')).size === '32px');
 t.note(`popup says: ${(await popup.locator('.site').innerText()).replace(/\n/g, ' / ')}`);
 await popup.getByRole('slider', { name: 'Size' }).fill('27');
 await settled();

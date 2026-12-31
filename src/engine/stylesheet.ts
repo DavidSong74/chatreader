@@ -4,7 +4,7 @@ import type { Appearance } from '@/settings/schema';
 import { designTokens, wantedScheme } from './design-tokens';
 
 /** The parts of an adapter that shape CSS. The live preview supplies its own. */
-export type StyleTarget = Omit<Adapter, 'id' | 'label' | 'hosts' | 'builds' | 'scheme'>;
+export type StyleTarget = Omit<Adapter, 'id' | 'label' | 'hosts' | 'builds' | 'scheme' | 'assistantTurns' | 'focusChrome'>;
 
 /** Outranks single-class and single-attribute rules, including `!important` ones. */
 const PREFIX = 'html:root body';

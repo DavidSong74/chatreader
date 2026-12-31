@@ -1,7 +1,28 @@
 /** Shortcuts people choose themselves, kept as "Alt+Shift+KeyR". */
-export const SHORTCUT_IDS = ['panel', 'toggle'] as const;
-export type ShortcutId = (typeof SHORTCUT_IDS)[number];
+export const SHORTCUT_LABELS = {
+  panel: 'Open the panel',
+  toggle: 'Turn chatreader on or off',
+  focus: 'Toggle focus mode',
+  larger: 'Increase text size',
+  smaller: 'Decrease text size',
+  wider: 'Widen the column',
+  narrower: 'Narrow the column',
+  nextTheme: 'Next theme',
+};
+export type ShortcutId = keyof typeof SHORTCUT_LABELS;
+export const SHORTCUT_IDS = Object.keys(SHORTCUT_LABELS) as ShortcutId[];
 export type Shortcuts = Record<ShortcutId, string | null>;
+
+export function readShortcuts(input: Record<string, unknown> = {}): Shortcuts {
+  const shortcuts = {} as Shortcuts;
+  const seen = new Set<string>();
+  for (const id of SHORTCUT_IDS) {
+    const key = input[id];
+    shortcuts[id] = isShortcut(key) && !seen.has(key) ? key : null;
+    if (shortcuts[id]) seen.add(shortcuts[id]);
+  }
+  return shortcuts;
+}
 
 const MODIFIERS = ['Ctrl', 'Alt', 'Shift', 'Meta'] as const;
 

@@ -6,6 +6,10 @@
 - "No answers recognized on this page", in a chat that has answers: the site changed its markup. See below.
 - Answers are counted but look native: check the switches in the popup and on the Typography, Colors and Layout pages.
 
+**An ! appears on the icon.** The page has answer-like blocks but no recognized prose after two checks. Reload the chat. If it persists on a finished answer, inspect the surrounding message and update the adapter. Empty chats and loading screens normally stay quiet. A missing warning does not prove that every element is styled correctly.
+
+**Focus mode is hiding the message box.** Press Escape on the page or choose Exit focus in the popup. If the sidebar stays hidden, check Layout → Hide sidebar.
+
 **A shortcut does nothing.** Click the page first, since shortcuts need it to have focus. If it still fails, Chrome or macOS may use the combination: record another.
 
 **One thing is off** (a black strip, a card in the wrong font). Turn off Typography, Colors and Layout one at a time to see which causes it. Custom CSS can fix it at once; the adapter is the lasting fix.
@@ -33,6 +37,8 @@
    | Dark parts left on a light theme | `scheme`: the attribute that holds the mode, and `nested` for copies of it. `modeVariables` if there is no attribute to switch |
    | Your message bubble | `userBubble`: the element that has the background; `bubbleFades` for a fade over a folded question |
    | Hiding the sidebar | `sidebar` |
+   | Focus mode leaves a header or composer | `focusChrome` |
+   | Self-check misses a changed answer | `assistantTurns` should identify outer turns independently of `prose` |
 
 5. Update that site's page in `e2e/fixtures/pages.mjs` to the new structure, so the change stays tested.
 6. Run `npm run build && npm test && npm run test:e2e`, then reload the extension and the site.

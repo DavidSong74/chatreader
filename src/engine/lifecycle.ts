@@ -1,6 +1,8 @@
 import type { Adapter, Scheme } from '@/adapters/types';
 import { resolveAppearance } from '@/settings/operations';
 import type { PlatformId, Settings } from '@/settings/schema';
+import { createSelfCheck } from './self-check';
+import { createOutline } from './outline';
 import { wantedScheme } from './design-tokens';
 import { buildStylesheet, expandCustomCss } from './stylesheet';
 
@@ -8,6 +10,9 @@ export interface Status {
   platform: PlatformId;
   label: string;
   active: boolean;
+  focused: boolean;
+  canFocus: boolean;
+  warning: boolean;
   /** Builds of the site found on this page, with the number of answers in each. */
   builds: { label: string; evidence: 'live' | 'reported'; answers: number }[];
 }
@@ -20,32 +25,58 @@ export interface Status {
  * last in the cascade. Because plain CSS does the work, streamed text and
  * in-app navigation need no DOM observation.
  */
-export function createEngine(adapter: Adapter, doc: Document) {
+export function createEngine(adapter: Adapter, doc: Document, notify: (warning: boolean) => void) {
   // Kept apart so a mistake in custom CSS can't damage the generated rules.
   const base = new CSSStyleSheet();
   const custom = new CSSStyleSheet();
   let active = false;
+  const outline = createOutline(adapter, doc);
+  const check = createSelfCheck(adapter, doc, notify);
+  const focus = new CSSStyleSheet();
+  let focused = false;
+  const chrome = [
+    ...adapter.sidebar, ...adapter.focusChrome, 'main > header',
+    'main form:has([role="textbox"][contenteditable="true"], textarea):not(article *, [role="dialog"] *)',
+  ];
+  const conversation = [...adapter.userBubble, ...adapter.assistantTurns].join(',');
+  const canFocus = () => active && Boolean(doc.querySelector([conversation, ...adapter.prose].join(',')));
+  focus.replaceSync(`html:root body :is(${chrome.join(',')}):not(:has(${conversation})) { display: none !important; }`);
 
   const attach = () => {
-    const rest = doc.adoptedStyleSheets.filter((s) => s !== base && s !== custom);
+    const rest = doc.adoptedStyleSheets.filter((s) => s !== base && s !== custom && s !== focus);
     const wanted = active ? [...rest, base, custom] : rest;
+    if (active && focused) wanted.push(focus);
     const current = doc.adoptedStyleSheets;
     if (wanted.length !== current.length || wanted.some((s, i) => s !== current[i])) doc.adoptedStyleSheets = wanted;
   };
 
   const scheme = createSchemeSwitch(adapter, doc);
 
-  // A site may replace the adopted list wholesale; check when that is likely.
+  const escape = (event: KeyboardEvent) => {
+    if (!focused || event.key !== 'Escape' || event.isComposing || !event.isTrusted) return;
+    focused = false;
+    attach();
+  };
+  // A site may replace the adopted list wholesale during navigation.
   const recheck = () => attach();
+  const navigate = () => {
+    focused = false;
+    check.reset();
+    attach();
+  };
+  doc.addEventListener('keydown', escape, true);
   const navigation = (doc.defaultView as unknown as { navigation?: EventTarget } | null)?.navigation;
   doc.addEventListener('visibilitychange', recheck);
-  navigation?.addEventListener('navigatesuccess', recheck);
+  navigation?.addEventListener('navigatesuccess', navigate);
 
   return {
     apply(settings: Settings) {
       const platform = settings.platforms[adapter.id];
       active = settings.enabled && platform.enabled;
       const look = resolveAppearance(settings, adapter.id);
+      const styling = active && (look.typographyOn || look.colorsOn || look.layoutOn);
+      if (!styling) focused = false;
+      check.enable(styling);
       const css = settings.customCssOn ? `${settings.customCss}\n${platform.customCss}` : '';
       base.replaceSync(active ? buildStylesheet(adapter, look) : '');
       custom.replaceSync(active ? expandCustomCss(adapter, css) : '');
@@ -53,11 +84,21 @@ export function createEngine(adapter: Adapter, doc: Document) {
       scheme.want(active ? wantedScheme(look) : null);
     },
 
+    toggleFocus() {
+      focused = !focused && canFocus();
+      attach();
+      return focused;
+    },
+    outline: () => active ? outline.list() : [],
+    jump: (id: string) => active && outline.jump(id),
     status(): Status {
       return {
         platform: adapter.id,
         label: adapter.label,
         active,
+        focused,
+        canFocus: canFocus(),
+        warning: check.warning,
         builds: adapter.builds
           .map((b) => ({ label: b.label, evidence: b.evidence, answers: doc.querySelectorAll(b.detect).length }))
           .filter((b) => b.answers > 0),
@@ -66,10 +107,12 @@ export function createEngine(adapter: Adapter, doc: Document) {
 
     dispose() {
       active = false;
+      check.enable(false);
+      doc.removeEventListener('keydown', escape, true);
       attach();
       scheme.dispose();
       doc.removeEventListener('visibilitychange', recheck);
-      navigation?.removeEventListener('navigatesuccess', recheck);
+      navigation?.removeEventListener('navigatesuccess', navigate);
     },
   };
 }
