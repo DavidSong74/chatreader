@@ -135,10 +135,24 @@ function Shortcuts({ settings, update }: PaneProps) {
 function Backup({ settings, update }: PaneProps) {
   const file = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
+  const [pending, setPending] = useState<Settings>();
+  const hasCss = pending && (pending.customCss.trim() || Object.values(pending.platforms).some((site) => site.customCss.trim()));
+  const restore = () => {
+    if (!pending) return;
+    update(() => hasCss ? { ...pending, customCssOn: false } : pending);
+    setPending(undefined);
+    setResult({ ok: true, text: hasCss ? 'Settings restored. Review the imported rules in Custom CSS before enabling them.' : 'Settings restored.' });
+  };
   const read = async (f: File | undefined) => {
     if (!f) return;
+    setResult(undefined);
+    setPending(undefined);
     try {
-      const { settings: next, message } = importJson(settings, await f.text());
+      const { kind, settings: next, message } = importJson(settings, await f.text());
+      if (new TextEncoder().encode(JSON.stringify(next)).length + 'settings'.length > chrome.storage.local.QUOTA_BYTES) {
+        throw new Error('These settings exceed the storage limit. Your settings have not changed.');
+      }
+      if (kind === 'settings') return setPending(next);
       update(() => next);
       setResult({ ok: true, text: message });
     } catch (e) {
@@ -154,6 +168,17 @@ function Backup({ settings, update }: PaneProps) {
         <input ref={file} type="file" accept="application/json,.json" hidden data-testid="import" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       <p className="lede">Importing a settings file replaces everything here. Importing a theme file only adds that theme.</p>
+      {pending && (
+        <section aria-label="Confirm restore">
+          <h3>Replace all settings and saved themes?</h3>
+          <p className="lede">This backup contains {pending.customPresets.length} custom themes. Export your current settings first to keep a copy.</p>
+          {hasCss && <p className="lede after">Imported custom CSS can load remote files. It will stay off until you enable it in Custom CSS.</p>}
+          <div className="actions">
+            <button type="button" onClick={() => setPending(undefined)}>Cancel</button>
+            <button type="button" className="primary" onClick={restore}>Replace all settings</button>
+          </div>
+        </section>
+      )}
       {result && <p role="status" className="result" data-ok={result.ok}>{result.text}</p>}
     </>
   );

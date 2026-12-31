@@ -1,4 +1,5 @@
 import { mediumDark } from './presets';
+import type { FontField } from './schema';
 
 export interface FontOption { name: string; stack: string }
 
@@ -26,17 +27,19 @@ export const FONT_GROUPS = { Serif: SERIF, Sans: SANS, Mono: MONO } as const;
 export type FontGroup = keyof typeof FONT_GROUPS;
 
 /** Turns a typed name into a stack; anything that already looks like one is kept. */
-export function toStack(input: string): string {
+export function toStack(input: string, role: FontField['role']): string {
   const v = input.trim();
   if (!v || v.includes(',') || /["']/.test(v)) return v;
-  return /^[a-z-]+$/i.test(v) ? `${v}, Georgia, serif` : `"${v}", Georgia, serif`;
+  const family = /^[a-z-]+$/i.test(v) ? v : `"${v}"`;
+  const fallback = { body: 'Georgia, serif', ui: 'system-ui, sans-serif', code: 'ui-monospace, Menlo, monospace' };
+  return `${family}, ${fallback[role]}`;
 }
 
 const cache = new Map<string, boolean>();
 
 /** Whether a font is installed, judged by it changing the width of some text. */
 export function isInstalled(name: string): boolean {
-  if (/^System |^New York$/.test(name)) return true;
+  if (/^System /.test(name)) return true;
   const known = cache.get(name);
   if (known !== undefined) return known;
   const ctx = document.createElement('canvas').getContext('2d')!;

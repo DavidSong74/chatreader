@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaults } from '@/settings/defaults';
-import { applyPreset, applyShortcut, resolveAppearance, saveAsPreset, setShortcut, setValues } from '@/settings/operations';
+import { applyPreset, applyShortcut, availableShortcuts, resolveAppearance, saveAsPreset, setShortcut, setValues } from '@/settings/operations';
 import { comboOf, describeShortcut, isShortcut } from '@/settings/shortcuts';
 import { cleanSettings } from '@/settings/validate';
 
@@ -32,6 +32,16 @@ describe('shortcuts', () => {
 });
 
 describe('reading actions', () => {
+  it('reserves only usable shortcuts on the active site', () => {
+    const s = cleanSettings({ shortcuts: { panel: 'F8', toggle: 'F9', focus: 'F10', larger: 'Alt+KeyL', wider: 'Alt+KeyW' } });
+    expect(availableShortcuts({ ...s, enabled: false }, 'chatgpt')).toEqual({ toggle: 'F9' });
+    s.platforms.claude.enabled = false;
+    expect(availableShortcuts(s, 'claude')).toEqual({});
+    const native = applyPreset(s, 'gemini', 'native');
+    expect(availableShortcuts(native, 'gemini')).toMatchObject({ larger: null, wider: null, focus: 'F10' });
+    expect(availableShortcuts(native, 'chatgpt')).toEqual(s.shortcuts);
+  });
+
   it('preserves earlier key assignments and removes duplicates on import', () => {
     const s = cleanSettings({ shortcuts: { panel: 'F9', toggle: 'F8', larger: 'F9', focus: 'Alt+KeyF' } });
     expect(s.shortcuts).toEqual({ ...createDefaults().shortcuts, panel: 'F9', toggle: 'F8', focus: 'Alt+KeyF' });

@@ -1,5 +1,6 @@
 import { adapterFor } from '@/adapters';
 import { createEngine } from '@/engine/lifecycle';
+import { availableShortcuts } from '@/settings/operations';
 import type { Settings } from '@/settings/schema';
 import { listenForShortcuts, type Shortcuts } from '@/settings/shortcuts';
 import { loadSettings, watchSettings } from '@/settings/storage';
@@ -14,16 +15,16 @@ export default defineContentScript({
       if (ctx.isValid) void chrome.runtime.sendMessage({ type: 'chatreader:badge', warning });
     });
 
-    let shortcuts: Shortcuts | undefined;
+    let shortcuts: Partial<Shortcuts> | undefined;
     const apply = (settings: Settings) => {
-      shortcuts = settings.shortcuts;
+      shortcuts = availableShortcuts(settings, adapter.id);
       engine.apply(settings);
     };
     const unwatch = watchSettings(apply);
-    const unlisten = listenForShortcuts(window, () => shortcuts, (id) => {
+    const unlisten = listenForShortcuts(window, () => ctx.isValid ? shortcuts : undefined, (id) => {
       if (id === 'focus') engine.toggleFocus();
       else void chrome.runtime.sendMessage({ type: 'chatreader:shortcut', id });
-    });
+    }, engine.canToggleFocus);
     const onMessage = (message: unknown, _: unknown, reply: (r: unknown) => void) => {
       if (message === 'chatreader:status') reply(engine.status());
       if (message === 'chatreader:fullscreen') reply(engine.enterFullscreen());

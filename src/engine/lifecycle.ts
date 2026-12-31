@@ -37,11 +37,11 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
   const check = createSelfCheck(adapter, doc, notify);
   const focus = new CSSStyleSheet();
   let focused = false;
+  const conversation = [...adapter.userBubble, ...adapter.assistantTurns].join(',');
   const chrome = [
     ...adapter.sidebar, ...adapter.focusChrome, 'main > header',
-    'main form:has([role="textbox"][contenteditable="true"], textarea):not(article *, [role="dialog"] *)',
+    `main form:has([role="textbox"][contenteditable="true"], textarea):not(article *, [role="dialog"] *, :is(${conversation}) *)`,
   ];
-  const conversation = [...adapter.userBubble, ...adapter.assistantTurns].join(',');
   const canFocus = () => active && Boolean(doc.querySelector([conversation, ...adapter.prose].join(',')));
   focus.replaceSync(`html:root body :is(${chrome.join(',')}):not(:has(${conversation})) { display: none !important; }`);
 
@@ -68,7 +68,12 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
   };
   // A site may replace the adopted list wholesale during navigation.
   const recheck = () => attach();
+  // These sites identify the conversation by path. In-place history writes,
+  // query changes and heading links can happen while reading the same chat.
+  let path = doc.location.pathname;
   const navigate = () => {
+    if (path === doc.location.pathname) return recheck();
+    path = doc.location.pathname;
     rail.close();
     exitFocus();
     check.reset();
@@ -85,7 +90,7 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
       const look = resolveAppearance(settings, adapter.id);
       const styling = active && (look.typographyOn || look.colorsOn || look.layoutOn);
       fullscreenFocus = settings.fullscreenFocus;
-      if (!styling) focused = false;
+      if (!active) focused = false;
       if (!focused || !fullscreenFocus) fullscreen.leave();
       check.enable(styling);
       const css = settings.customCssOn ? `${settings.customCss}\n${platform.customCss}` : '';
@@ -96,6 +101,7 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
       rail.setSide(styling ? settings.outlineSide : 'off');
     },
 
+    canToggleFocus: () => focused || canFocus(),
     enterFullscreen() {
       if (focused) fullscreen.enter();
     },
@@ -189,11 +195,16 @@ function createSchemeSwitch({ scheme }: Adapter, doc: Document) {
     cancelAnimationFrame(frame);
     syncNested();
   };
-  const observer = new MutationObserver(() => {
-    // Our own writes are drained in sync(), so a mode we didn't ask for is the
-    // site's. Unrelated changes to the same attribute leave the mode as it was.
+  const observer = new MutationObserver((records) => {
+    // sync() drains our writes. Capture late hydration and explicit site mode
+    // writes even when they match the theme. Ignore unrelated class changes.
     const now = el && scheme.read(el);
-    if (now && now !== (wanted ?? native)) native = now;
+    const explicit = records.some(({ attributeName }) =>
+      attributeName && attributeName !== 'class' && el?.hasAttribute(attributeName));
+    if (now && (!native || now !== wanted || explicit)) {
+      native = now;
+      if (native === wanted) changed.clear();
+    }
     sync();
   });
 

@@ -37,6 +37,14 @@ const look = (page, selector) => page.evaluate((s) => {
 const firstDifference = (a, b) => { const i = [...a].findIndex((c, n) => c !== b[n]); return `${a.slice(i - 40, i + 60)}  ->  ${b.slice(i - 40, i + 60)}`; };
 const all = (task) => Promise.all(pages.map(({ f, page, ...rest }) => task(f, page, rest)));
 const settled = () => new Promise((r) => setTimeout(r, 120));
+async function eventually(test, timeout = 12000) {
+  const end = Date.now() + timeout;
+  do {
+    if (await test()) return true;
+    await settled();
+  } while (Date.now() < end);
+  return false;
+}
 async function change(edit) {
   const s = await session.read() ?? {};
   await session.write(edit(s));
@@ -128,6 +136,12 @@ await all(async (f, page, { send }) => {
   await page.keyboard.press('Escape');
   t.check(f.id + ': Escape restores the draft', await page.locator('.composer').isVisible() && await page.locator('.composer').innerText().then((v) => v.includes('Draft text')));
   await send('chatreader:focus');
+  await page.evaluate(() => {
+    history.replaceState({ scroll: 3 }, '', location.href);
+    history.replaceState({}, '', '?view=reading#steps');
+  });
+  await settled();
+  t.check(f.id + ': history updates within a chat keep focus', (await send('chatreader:status')).focused);
   await page.evaluate(() => history.pushState({}, '', '/focus-exit'));
   await settled();
   t.check(f.id + ': navigating exits focus', await page.locator('.composer').isVisible());
@@ -181,6 +195,8 @@ await settled();
 t.check('side outline: jumps and dismisses', Math.abs((await railPage.getByText('Further reading').boundingBox()).y - 450) < 50 && !(await accessibleButton('Steps')));
 await change((s) => ({ ...s, outlineSide: 'left' }));
 t.check('side outline: left stays beside the sidebar', (await rail.boundingBox()).x >= 200 && (await rail.boundingBox()).x < 240);
+const app = pages.find(({ f }) => f.id === 'chatgpt-2026-app').page;
+t.check('side outline: clears the 2026 app navigation', (await app.locator('[data-chatreader-outline]').boundingBox()).x >= 52);
 await railPage.locator('nav').first().evaluate((el) => el.style.width = '0px');
 await settled();
 t.check('side outline: follows collapsing sidebar', (await rail.boundingBox()).x < 50);
@@ -201,6 +217,9 @@ const fullscreen = () => railPage.evaluate(() => document.fullscreenElement === 
 await railPage.keyboard.press('Alt+Shift+F');
 await settled();
 t.check('fullscreen: focus shortcut requests page fullscreen', await fullscreen() && !(await railPage.locator('.composer').isVisible()));
+await railPage.evaluate(() => history.replaceState({}, '', location.href));
+await settled();
+t.check('fullscreen: same URL keeps fullscreen', await fullscreen());
 await railPage.keyboard.press('Alt+Shift+F');
 await settled();
 t.check('fullscreen: same shortcut restores page', !(await fullscreen()) && await railPage.locator('.composer').isVisible());
@@ -240,17 +259,20 @@ await all(async (f, page) => {
     for (const attr of root.getAttributeNames()) root.removeAttribute(attr);
   }, f.prose);
 });
-await new Promise((r) => setTimeout(r, 3600));
+// Background tabs may throttle the two 1.5s checks. Observe the badge before
+// reloading any fixtures and still give negative cases both quiet intervals.
+await new Promise((r) => setTimeout(r, 3000));
 await all(async (f, page, { badge, send }) => {
   const broken = !['gemini-angular-share', 'chatgpt-legacy'].includes(f.id);
   t.check(f.id + ': self-check distinguishes changed answers from blank or healthy chats',
-    await badge() === (broken ? '!' : '') && (await send('chatreader:status')).warning === broken);
+    await eventually(async () => await badge() === (broken ? '!' : '') && (await send('chatreader:status')).warning === broken));
+});
+await all(async (f, page) => {
   if (f.id === 'gemini-angular') await page.locator('message-content > div').evaluate((el) => el.className = 'markdown');
-  else if (broken && f.id !== 'claude') await page.goto(f.url);
+  else if (!['gemini-angular-share', 'chatgpt-legacy', 'claude'].includes(f.id)) await page.goto(f.url);
 });
 const recovered = pages.find(({ f }) => f.id === 'gemini-angular');
-await new Promise((r) => setTimeout(r, 1800));
-t.check('recognizing the answer again clears the badge', await recovered.badge() === '');
+t.check('recognizing the answer again clears the badge', await eventually(async () => await recovered.badge() === ''));
 await recovered.page.reload();
 await change((s) => ({ ...s, enabled: false }));
 t.check('disabling clears an active warning', await pages.at(-1).badge() === '');
@@ -302,6 +324,10 @@ await setLook({ readingWidth: 900, hideSidebar: false, bodySize: 20 });
 await all(async (f, page) => t.check(`${f.id}: can exceed the site's own width`, (await look(page, `${f.prose} p`)).width === 900, String((await look(page, `${f.prose} p`)).width)));
 await setLook({ fullWidth: true });
 await all(async (f, page) => t.check(`${f.id}: full width`, (await look(page, `${f.prose} p`)).width > 950, String((await look(page, `${f.prose} p`)).width)));
+await setLook({ paddingX: 18 });
+const legacy = pages.find(({ f }) => f.id === 'chatgpt-legacy').page;
+t.check('legacy ChatGPT: turn padding applies', await legacy.locator('article').first().evaluate((el) => getComputedStyle(el).paddingLeft === '18px'));
+await setLook({ paddingX: 0 });
 await setLook({ fullWidth: false, typographyOn: false });
 await all(async (f, page) => {
   const p = await look(page, `${f.prose} p`);
@@ -369,6 +395,31 @@ await all(async (f, page, { before, html }) => {
 await change((s) => ({ ...s, enabled: true, platforms: { ...s.platforms, gemini: { ...s.platforms.gemini, enabled: false } } }));
 await all(async (f, page) => t.check(`${f.id}: per-site switch`, ((await look(page, `${f.prose} p`)).font === 'Georgia') === !f.id.startsWith('gemini')));
 
+// The site can initialize its mode after the content script and later select
+// the same mode chatreader is already displaying.
+const keep = await session.read();
+const lateMode = await session.context.newPage();
+const claude = FIXTURES.find((f) => f.id === 'claude');
+await lateMode.route(claude.url, (r) => r.fulfill({
+  contentType: 'text/html', body: claude.html.replace('data-mode="system"', ''),
+}));
+await session.write({ enabled: true });
+await lateMode.goto(claude.url);
+await lateMode.locator('[data-chatreader-outline]').waitFor();
+const siteMode = (mode) => lateMode.evaluate((v) => { document.documentElement.dataset.mode = v; }, mode);
+const modes = () => lateMode.evaluate(() => [document.documentElement, document.querySelector('body .cds-root')].map((el) => el.dataset.mode).join());
+await siteMode('dark');
+await setLook({ background: '#ffffff' });
+t.check('late site mode: Paper colors reach nested elements', await modes() === 'light,light');
+await change((s) => ({ ...s, enabled: false }));
+t.check('late site mode: disabling restores both elements', await modes() === 'dark,dark');
+await change((s) => ({ ...s, enabled: true }));
+await siteMode('light');
+await change((s) => ({ ...s, enabled: false }));
+t.check('late site mode: explicit matching choice survives disabling', await modes() === 'light,light');
+await lateMode.close();
+await session.write(keep);
+
 // A browser restart.
 await session.context.close();
 session = await launch({ profile });
@@ -397,6 +448,16 @@ t.check('options: side and fullscreen preferences are saved', (await session.rea
 await options.getByRole('combobox', { name: 'Side outline' }).selectOption('right');
 await options.getByRole('switch', { name: 'Fullscreen in focus mode' }).click();
 await options.getByRole('button', { name: 'Typography' }).click();
+const originalFont = (await session.read()).appearance.bodyFont;
+await options.getByRole('combobox', { name: 'Font', exact: true }).first().selectOption('__other');
+const font = options.getByRole('textbox', { name: 'Font, font name' }).first();
+for (const bad of ['Georgia, [', 'Georgia,,serif']) {
+  await font.fill(bad);
+  await font.press('Enter');
+  await settled();
+  t.check('options: invalid font reverts to the last valid stack ' + bad,
+    await font.inputValue() === originalFont && (await session.read()).appearance.bodyFont === originalFont);
+}
 const size = options.getByRole('textbox', { name: 'Size, exact value', exact: true }).first();
 await size.fill('57');
 await settled();
@@ -425,6 +486,27 @@ await settled();
 t.check('options: a theme imports', (await session.read()).customPresets[0]?.name === 'Night study');
 await options.getByTestId('import').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
 await options.getByText("wasn't exported from chatreader").waitFor();
+const beforeImport = await session.read();
+const upload = (settings) => options.getByTestId('import').setInputFiles({
+  name: 'backup.json', mimeType: 'application/json',
+  buffer: Buffer.from(JSON.stringify({ format: 'chatreader', version: 1, kind: 'settings', settings })),
+});
+await upload({});
+await options.getByText(/incomplete or invalid/).waitFor();
+t.check('backup: empty settings leave saved themes intact', JSON.stringify(await session.read()) === JSON.stringify(beforeImport));
+const backup = { ...beforeImport, customCss: 'body { outline: solid red }', customCssOn: true, customPresets: [] };
+await upload(backup);
+await options.getByRole('button', { name: 'Cancel' }).click();
+t.check('backup: cancellation changes nothing', JSON.stringify(await session.read()) === JSON.stringify(beforeImport));
+await upload(backup);
+await options.getByRole('button', { name: 'Replace all settings', exact: true }).click();
+await options.getByText(/Settings restored/).waitFor();
+await settled();
+const restored = await session.read();
+t.check('backup: confirmed restore keeps imported CSS inactive',
+  restored.customCss === backup.customCss && !restored.customCssOn && !restored.customPresets.length);
+await session.write(beforeImport);
+await settled();
 await options.getByRole('button', { name: 'Themes' }).click();
 await options.getByRole('button', { name: 'Use Medium Dark' }).click();
 for (const tab of ['Themes', 'Typography', 'Colors', 'Layout', 'Sites', 'Custom CSS', 'Shortcuts', 'Backup']) {
@@ -472,10 +554,25 @@ await reopened.bringToFront();
 await reopened.keyboard.press('Alt+Shift+K');
 await settled();
 t.check('shortcuts: one turns chatreader off from the page', (await session.read()).enabled === false && (await look(reopened, '.answer p')).font !== 'Charter');
+await reopened.evaluate(() => {
+  window.keys = [];
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyI' && !e.defaultPrevented) window.keys.push(e.code); });
+});
+await press('I');
+t.check('shortcuts: disabled extension gives reading keys back to the page', await reopened.evaluate(() => window.keys.length === 1));
 await reopened.locator('[contenteditable]').first().click();
 await reopened.keyboard.press('Alt+Shift+K');
 await settled();
 t.check('shortcuts: works while typing, and types nothing', (await session.read()).enabled === true && (await reopened.locator('[contenteditable]').first().innerText()).trim() === 'Draft text');
+await reopened.locator('[contenteditable]').first().blur();
+const siteOn = await session.read();
+await change((s) => ({ ...s, platforms: { ...s.platforms, claude: { ...s.platforms.claude, enabled: false } } }));
+await press('I');
+await press('K');
+t.check('shortcuts: disabled site gets keys back and cannot change global state',
+  await reopened.evaluate(() => window.keys.length === 2) && (await session.read()).enabled);
+await session.write(siteOn);
+await settled();
 await reopened.keyboard.press('Control+Shift+Y');
 await new Promise((r) => setTimeout(r, 700));
 t.check('shortcuts: the other opens the panel', (await session.contexts('POPUP')) === 1);
@@ -517,6 +614,10 @@ t.check('popup: size slider saves', s.appearance.bodySize === 27 || Object.value
 await popup.getByRole('button', { name: 'Native look' }).click();
 await settled();
 t.check('popup: one click to native', (await session.read()).activePresetId === 'native');
+await popup.getByRole('button', { name: 'Focus mode' }).click();
+await popup.getByRole('button', { name: 'Exit focus' }).waitFor();
+await change((s) => ({ ...s, outlineSide: 'left' }));
+t.check('Native: focus survives unrelated preferences', !(await reopened.locator('.composer').isVisible()));
 t.check('no errors in extension pages', errors.length === 0, errors.join(' / '));
 t.check('nothing was requested from the network', outside.length === 0, outside.join(' '));
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@/components/ui.css';
 import { Outline } from '@/components/Outline';
@@ -8,10 +8,10 @@ import { useSettings } from '@/components/useSettings';
 import type { Status } from '@/engine/lifecycle';
 import { NATIVE_PRESET_ID } from '@/settings/presets';
 import {
-  allPresets, applyPreset, applyShortcut, clearOverrides, isEdited, patchPlatform, presetIdFor, scopeForEdit,
+  allPresets, applyPreset, applyShortcut, availableShortcuts, clearOverrides, isEdited, patchPlatform, presetIdFor, scopeForEdit,
 } from '@/settings/operations';
 import type { AppearanceKey, Settings } from '@/settings/schema';
-import { listenForShortcuts, type Shortcuts } from '@/settings/shortcuts';
+import { listenForShortcuts } from '@/settings/shortcuts';
 
 const QUICK: [AppearanceKey, string][] = [['bodyFont', 'Font'], ['bodySize', 'Size'], ['readingWidth', 'Width']];
 
@@ -48,15 +48,16 @@ function Popup() {
     setStatus(focused === null ? null : { ...status, focused });
     if (focused && settings?.fullscreenFocus) window.close();
   }
-  const shortcuts = useRef<Shortcuts>(undefined);
-  shortcuts.current = settings?.shortcuts;
   // The panel holds the keyboard while open, so the same keys must work in it.
-  useEffect(() => listenForShortcuts(window, () => shortcuts.current, (id) => {
-    if (id === 'panel') window.close();
-    else if (id === 'focus') void focus();
-    else if (status) update((s) => applyShortcut(s, status.platform, id));
-    else if (id === 'toggle') update((s) => ({ ...s, enabled: !s.enabled }));
-  }), [update, status]);
+  useEffect(() => {
+    if (!settings) return;
+    const keys = availableShortcuts(settings, status?.platform ?? null);
+    return listenForShortcuts(window, () => keys, (id) => {
+      if (id === 'panel') window.close();
+      else if (id === 'focus') void focus();
+      else if (status) update((s) => applyShortcut(s, status.platform, id));
+    }, () => Boolean(status?.focused || status?.canFocus));
+  }, [settings, update, status]);
   if (!settings || status === undefined) return null;
   const site = status?.platform ?? null;
   const own = site && settings.platforms[site];

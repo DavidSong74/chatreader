@@ -22,8 +22,7 @@ export const chatgpt: Adapter = {
     '[data-chatgpt-search-unit-key$=":assistant"]', '[data-turn="assistant"]',
   ],
   focusChrome: [
-    'header[data-slot="header"]', '#page-header', '[data-app-shell-main-titlebar]',
-    'nav[aria-label]:not(main *, [role="dialog"] *)', 'aside.app-shell-left-panel', '#ds-sidebar',
+    'header[data-slot="header"]', '#page-header', '[data-app-shell-main-titlebar]', '#ds-sidebar',
     'footer[data-ds-composer]', '#thread-bottom-container', '[data-slot="composer"]',
     'main form:has(#prompt-textarea)', '[data-testid="composer"]', '[data-composer-layout]',
   ],
@@ -50,7 +49,7 @@ export const chatgpt: Adapter = {
   tokenVariable: '--x-color',
   tokenColors: {},
 
-  turns: ['li[data-message-role]', '[data-turn-key]'],
+  turns: ['li[data-message-role]', '[data-turn-key]', 'article[data-testid^="conversation-turn-"]'],
   threads: ['main'],
   flushBlocks: [],
   gutters: [],
@@ -69,7 +68,10 @@ export const chatgpt: Adapter = {
     'main',
   ],
   fades: [],
-  sidebar: ['[data-testid="ds-document-layout"] div:has(> nav)', '#stage-slideover-sidebar'],
+  sidebar: [
+    '[data-testid="ds-document-layout"] div:has(> nav)', '#stage-slideover-sidebar',
+    'nav[aria-label]:not(main *, [role="dialog"] *)', 'aside.app-shell-left-panel',
+  ],
   userBubble: ['[data-user-message-bubble]', '.user-message-bubble-color'],
   bubbleFades: [],
   variables: {

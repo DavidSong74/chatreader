@@ -62,13 +62,13 @@ export function describeShortcut(combo: string, mac: boolean): string {
 }
 
 /** Runs an action when its shortcut is pressed. Returns a function that stops listening. */
-export function listenForShortcuts(target: Window, current: () => Shortcuts | undefined, run: (id: ShortcutId) => void): () => void {
+export function listenForShortcuts(target: Window, current: () => Partial<Shortcuts> | undefined, run: (id: ShortcutId) => void, canFocus: () => boolean): () => void {
   const onKey = (e: KeyboardEvent) => {
     if (e.repeat || e.isComposing || !e.isTrusted) return;
     const shortcuts = current();
     const combo = comboOf(e);
     const id = combo && shortcuts && SHORTCUT_IDS.find((k) => shortcuts[k] === combo);
-    if (!id) return;
+    if (!id || (id === 'focus' && !canFocus())) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     run(id);

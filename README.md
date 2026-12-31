@@ -55,7 +55,7 @@ Under **All settings → Layout → Side outline**, choose **Right**, **Left** o
 
 ### Read in focus mode
 
-Choose **Focus mode** to hide the sidebar, header and message box in the current tab. Your draft stays in place. Press **Esc** on the page, repeat the shortcut or choose **Exit focus** to bring the controls back. Switching conversations also ends focus mode.
+Choose **Focus mode** to hide the sidebar, header and message box in the current tab. Your draft stays in place. Focus works with the Native theme and stays on when you follow a link to a section in the same chat. Press **Esc** on the page, repeat the shortcut or choose **Exit focus** to bring the controls back. Switching conversations also ends focus mode.
 
 To hide the **browser tabs and address bar** too, turn on **Fullscreen in focus mode** in the popup or under **All settings → Layout**. Fullscreen is off by default. Use your focus shortcut or click **Focus mode**. If the browser asks for another click, choose **Enter fullscreen** on the page. Comet may take a moment to expand the window.
 
@@ -74,6 +74,8 @@ Shortcuts start unassigned. In **All settings → Shortcuts**, click **Set short
 - Adjust text size by 1 px or column width by 40 px. The width keys leave full-width mode.
 - Cycle through themes in menu order. Save edits you want to keep before switching.
 
+If you pause chatreader globally, only the shortcut to turn it back on stays active. Turning off a site releases all chatreader shortcuts on that site.
+
 <details>
 <summary>See an example keyboard setup</summary>
 
@@ -90,7 +92,7 @@ Open **All settings** to see a live preview. You can switch **Typography**, **Co
 - **Typography** lets you set body, heading, table and code styles separately. Enter an installed font by name or type an exact number beside a slider, even beyond its range.
 - **Sites** lets you give one site its own theme or change a single setting. For example, choose **ChatGPT only** in Layout and widen the column. Gemini and Claude keep the shared width. Choose **Use shared** under Sites to remove the overrides.
 - **Themes** lets you save your current look, duplicate a preset, reset edits or export a theme. **Restore native look everywhere** clears appearance overrides and switches off custom CSS.
-- **Backup** exports settings, themes and custom CSS as JSON. Importing a theme adds it to your collection. Importing a full backup replaces your settings.
+- **Backup** exports settings, themes and custom CSS as JSON. Importing a theme adds it to your collection. A full restore checks the file and asks before replacing your settings. Imported CSS stays off until you review it and turn on **Apply custom CSS**.
 
 <details>
 <summary>Write custom CSS</summary>
@@ -129,6 +131,6 @@ npm run test:e2e             # Local browser checks
 node e2e/screenshots.mjs     # Refresh screenshots
 ```
 
-Optional checks include `node e2e/comet.mjs` on macOS with Comet installed and `npm run test:live` for signed-out checks on the real sites. The live suite opens public pages and can submit a sample prompt.
+For public conversations only, run `npm run test:live -- --shares-only`. Running `npm run test:live` without that flag can submit a sample prompt. To check fullscreen on macOS with Comet installed, run `node e2e/comet.mjs` and leave the test window in front.
 
 [Architecture](docs/architecture.md) · [Compatibility](docs/compatibility.md) · [Updating a site adapter](docs/troubleshooting.md#updating-an-adapter) · [MIT license](LICENSE)

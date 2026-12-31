@@ -5,7 +5,7 @@ import {
   APPEARANCE_KEYS,
   type Appearance, type AppearanceKey, type PlatformId, type PlatformSettings, type Preset, type Settings,
 } from './schema';
-import { cleanPreset, cleanSettings } from './validate';
+import { cleanPreset, validateBackup } from './validate';
 
 /** Where an edit lands: every site, or one. */
 export type Scope = 'all' | PlatformId;
@@ -133,7 +133,7 @@ export const exportSettings = (s: Settings) =>
 export const exportPreset = (p: Preset) =>
   JSON.stringify({ format: FORMAT, kind: 'preset', version: 1, preset: { name: p.name, appearance: p.appearance } }, null, 2);
 
-export interface ImportResult { settings: Settings; message: string }
+export interface ImportResult { kind: 'preset' | 'settings'; settings: Settings; message: string }
 
 /** Throws an Error with a readable message when the file isn't usable. */
 export function importJson(s: Settings, json: string): ImportResult {
@@ -149,10 +149,10 @@ export function importJson(s: Settings, json: string): ImportResult {
     const preset = cleanPreset(data.preset);
     if (!preset) throw new Error('That theme file is missing its name or its values.');
     const [settings, added] = addPreset(s, preset.name, preset.appearance);
-    return { settings, message: `Added the theme “${added.name}”.` };
+    return { kind: 'preset', settings, message: `Added the theme “${added.name}”.` };
   }
-  if (data.kind === 'settings' && typeof data.settings === 'object' && data.settings) {
-    return { settings: cleanSettings(data.settings), message: 'All settings replaced from the file.' };
+  if (data.kind === 'settings') {
+    return { kind: 'settings', settings: validateBackup(data.settings), message: 'All settings replaced from the file.' };
   }
   throw new Error("That file doesn't contain settings or a theme.");
 }
@@ -161,6 +161,19 @@ export function importJson(s: Settings, json: string): ImportResult {
 export function setShortcut(s: Settings, id: ShortcutId, combo: string | null): Settings {
   const free = SHORTCUT_IDS.map((k) => [k, combo && s.shortcuts[k] === combo ? null : s.shortcuts[k]]);
   return { ...s, shortcuts: { ...(Object.fromEntries(free) as Shortcuts), [id]: combo } };
+}
+
+/** Only reserve keys that can act. The master toggle can also turn us back on. */
+export function availableShortcuts(s: Settings, site: PlatformId | null): Partial<Shortcuts> {
+  if (!site || !s.platforms[site].enabled) return {};
+  if (!s.enabled) return { toggle: s.shortcuts.toggle };
+  const keys = { ...s.shortcuts };
+  const look = resolveAppearance(s, site);
+  if (!look.typographyOn) keys.larger = keys.smaller = null;
+  if (!look.layoutOn) keys.wider = keys.narrower = null;
+  if (look.bodySize <= 10) keys.smaller = null;
+  if (look.readingWidth <= 320) keys.narrower = null;
+  return keys;
 }
 
 /** The page and the popup use the same increments and the same scope as the sliders. */

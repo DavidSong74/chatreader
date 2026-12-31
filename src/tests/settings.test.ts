@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatColor, parseColor, schemeOf } from '@/settings/color';
 import { createDefaults } from '@/settings/defaults';
+import { toStack } from '@/settings/fonts';
 import * as ops from '@/settings/operations';
 import { BUILT_IN_PRESETS, mediumDark } from '@/settings/presets';
 import { APPEARANCE_KEYS, FIELDS } from '@/settings/schema';
@@ -26,6 +27,14 @@ describe('schema', () => {
 });
 
 describe('validation', () => {
+  it('rejects broken font stacks and keeps the right fallback for each role', () => {
+    expect(validValue('bodyFont', 'Georgia, [')).toBeUndefined();
+    expect(validValue('codeFont', '"A [B]", monospace')).toBe('"A [B]", monospace');
+    expect(toStack('Local Face', 'body')).toBe('"Local Face", Georgia, serif');
+    expect(toStack('Local Face', 'ui')).toMatch(/system-ui, sans-serif$/);
+    expect(toStack('Local Face', 'code')).toMatch(/Menlo, monospace$/);
+  });
+
   it('accepts numbers past the slider but not past CSS', () => {
     expect(FIELDS.bodySize).toMatchObject({ slider: [13, 32] });
     expect(validValue('bodySize', 200)).toBe(200);
@@ -153,6 +162,27 @@ describe('backup', () => {
     expect(twice.settings.customPresets.map((p) => p.name)).toEqual(['Mine', 'Mine 2']);
     expect(twice.settings.customPresets[1]!.appearance.bodySize).toBe(30);
     expect(twice.settings.activePresetId).toBe(mine.activePresetId);
+  });
+
+  it('rejects partial settings and damaged nested values instead of filling them with defaults', () => {
+    for (const settings of [
+      null, [], {}, { ...mine, appearance: {} }, { ...mine, shortcuts: {} },
+      { ...mine, platforms: { ...mine.platforms, claude: { ...mine.platforms.claude, overrides: { h2Size: -2 } } } },
+      { ...mine, customPresets: [...mine.customPresets, ...mine.customPresets] },
+      { ...mine, activePresetId: 'unknown' }, { ...mine, appearance: { ...mine.appearance, bodyFont: 'Georgia, [' } },
+    ]) {
+      const json = JSON.stringify({ format: 'chatreader', version: 1, kind: 'settings', settings });
+      expect(() => ops.importJson(mine, json)).toThrow('incomplete or invalid');
+    }
+    expect(mine.customPresets).toHaveLength(1);
+  });
+
+  it('reads original exports before the reading tools were introduced', () => {
+    const v1 = JSON.parse(ops.exportSettings(mine));
+    delete v1.settings.outlineSide;
+    delete v1.settings.fullscreenFocus;
+    v1.settings.shortcuts = { panel: 'F8', toggle: null };
+    expect(ops.importJson(start, JSON.stringify(v1)).settings).toEqual(ops.setShortcut(mine, 'panel', 'F8'));
   });
 
   it('explains what is wrong with a bad file', () => {

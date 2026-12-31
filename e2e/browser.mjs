@@ -9,7 +9,7 @@ export async function launch(options = {}) {
   mkdirSync(artifacts, { recursive: true });
   const context = await chromium.launchPersistentContext(options.profile ?? '', {
     channel: 'chromium',
-    headless: true,
+    headless: options.headless ?? true,
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: options.deviceScaleFactor ?? 1,
     colorScheme: 'dark',

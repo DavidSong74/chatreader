@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FONT_GROUPS, isInstalled, toStack, type FontGroup } from '@/settings/fonts';
 import type { FontField } from '@/settings/schema';
-import { isSafeCssValue } from '@/settings/validate';
+import { isFont } from '@/settings/validate';
 
 const ORDER: Record<FontField['role'], FontGroup[]> = {
   body: ['Serif', 'Sans', 'Mono'],
@@ -21,8 +21,8 @@ export function FontSelector({ field, label, value, onChange }: Props) {
   const custom = typing || !listed;
 
   const commit = () => {
-    const stack = toStack(draft);
-    if (isSafeCssValue(stack)) onChange(stack);
+    const stack = toStack(draft, field.role);
+    if (isFont(stack)) onChange(stack);
     else setDraft(value);
   };
 

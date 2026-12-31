@@ -26,7 +26,7 @@ adapter (this site's selectors) ───────┘
 
 **Side outline.** A filtered observer refreshes the list of elements when question bubbles or headings arrive or disappear. Nested scrolling updates the current mark with a binary search on the next animation frame. Only opening the panel reads labels, and closing it removes the rows. The display condenses long conversations into at most 64 marks while keeping all the loaded sections in the list.
 
-**Focus mode belongs to one document.** An extra constructed sheet hides the adapter's sidebar and page controls. The composer stays mounted. Escape, navigation and disabling the extension detach the sheet. The optional fullscreen preference uses the Fullscreen API during a user gesture. If the popup cannot transfer the gesture, a temporary button lets the user confirm in the chat. The extension releases only fullscreen it requested. The preference persists, while each focus session stays in memory.
+**Focus mode belongs to one document.** An extra constructed sheet hides the adapter's sidebar and page controls. The composer stays mounted. Escape, a change of URL path and disabling the extension detach the sheet. The optional fullscreen preference uses the Fullscreen API during a user gesture. If the popup cannot transfer the gesture, a temporary button lets the user confirm in the chat. The extension releases only fullscreen it requested. The preference persists, while each focus session stays in memory.
 
 **Comet fallback.** If the document reports fullscreen but the browser still takes up at least 60 pixels above or below the page after 750 ms, the worker checks zoom and window state. It can request window fullscreen only for the active tab of a focused normal or maximized window. A tab ID, a random token and the previous window state live in extension session storage until exit. The worker checks ownership before restoring the window on exit, tab switch, detachment or closure.
 
@@ -47,6 +47,8 @@ adapter (this site's selectors) ───────┘
 **Custom CSS has its own sheet.** A mistake in it can't damage the generated rules.
 
 **Values are checked on the way in.** Stored and imported settings go through `validate.ts`. Text that could end a CSS declaration or load a file is refused in fonts and colors.
+
+**A full restore requires confirmation.** Existing storage can recover a missing field with a default. Imports first migrate known older exports, then reject backups that would lose values during validation. A confirmed restore keeps imported CSS inactive until the user turns it on.
 
 ## Adding things
 

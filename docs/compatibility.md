@@ -1,6 +1,6 @@
 # Compatibility
 
-Checked on 30 and 31 December 2026. "Extension, live" means the built extension ran on the real site. "CSS, live" means the same generated stylesheet was attached by hand to the real page, because Cloudflare turns away the automated browser there. "Recreated" means a local page built from the site's published structure.
+Checked on 30 and 31 December 2026, with additional checks on 1 January 2027. "Extension, live" means the built extension ran on the real site. "CSS, live" means the same generated stylesheet was attached by hand to the real page, because Cloudflare turns away the automated browser there. "Recreated" means a local page built from the site's published structure.
 
 | Site and build | Extension, live | CSS, live | Recreated |
 | --- | --- | --- | --- |
@@ -39,6 +39,28 @@ On public ChatGPT and Gemini share pages, the new side outline expanded on hover
 
 On macOS with Comet 159, the extension ran on a recreated chat in a disposable profile. The browser controls occupied 90 pixels before Control+F, zero in fullscreen focus mode and 90 again after Escape. The composer returned as well. Chromium fixture tests check slide-in, slide-out, rapid re-entry and reduced motion.
 
+## Version 1.2.2
+
+On 1 January 2027, 25 checks passed on public ChatGPT and Gemini share pages. These included Medium Dark, Paper and disabling without a reload. Claude returned no recognizable answer before the timeout. Signed-in sessions remain unverified.
+
+On macOS, the Comet test measured 90 pixels of browser controls before focus, zero during fullscreen and 90 again after Escape. The test uses a local conversation and keeps the disposable window in front. A background window can keep its browser controls.
+
+Local Chromium tests cover same-chat history changes, switching conversations, Native focus, late site theme changes, the ChatGPT sidebar, keyboard shortcuts while disabled, invalid fonts and incomplete backups.
+
+### Checking a signed-in conversation
+
+After building and installing Playwright Chromium, run one command per site in a terminal.
+
+```sh
+node e2e/signed-in.mjs chatgpt
+node e2e/signed-in.mjs gemini
+node e2e/signed-in.mjs claude
+```
+
+Each run opens a temporary browser profile with chatreader paused. Sign in directly in that browser and open a sample conversation in the original tab. Choose a finished answer with a paragraph and a visible question. Press Enter in the terminal. The check verifies answer detection, the side outline, live text resizing and removal of the extension styles. It sends no prompts and records no screenshots or chat text. A pass applies only to the page you selected.
+
+Run `node e2e/signed-in.mjs --fixtures` to exercise the same checks against the local samples without an account.
+
 ## Known limits
 
 - Leave fullscreen before reloading or updating the extension. Reloading clears its record of which window to restore. You can still exit fullscreen through the browser's View menu.
@@ -46,7 +68,7 @@ On macOS with Comet 159, the extension ran on a recreated chat in a disposable p
 - The browser decides which controls disappear in fullscreen. A page cannot individually hide its browser's tab strip. When fullscreen is unavailable, regular focus mode still works.
 
 - Outline can only list questions and headings the site has loaded. Bold paragraphs are not headings.
-- Focus mode may leave controls visible on an unfamiliar layout. It requires a conversation and exits on navigation.
+- Focus mode may leave controls visible on an unfamiliar layout. It exits when the URL path changes, including when a site assigns a new chat its first permanent URL. Changes to the query, fragment or history state alone keep focus active.
 - The warning needs evidence of an answer. It can miss a redesign that removes all known turn markers, a partial failure affecting only some replies, or a style change that leaves markup intact.
 
 - Fonts must be on your computer. Charter ships with macOS; elsewhere the theme falls back to Georgia. The font menu marks what isn't installed.

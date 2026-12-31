@@ -42,6 +42,7 @@ describe.each(ADAPTERS.map((a) => [a.id, a] as const))('stylesheet for %s', (_, 
   it('emits only the groups that are on', () => {
     const only = (on: object) => buildStylesheet(adapter, { ...native, ...on });
     expect(only({ typographyOn: true })).not.toMatch(/background-color|max-width/);
+    expect(only({ typographyOn: true })).not.toMatch(/--cr-(background|text|secondary):/);
     expect(only({ colorsOn: true })).not.toMatch(/font-size:|max-width/);
     expect(only({ layoutOn: true })).not.toMatch(/font-size:|background-color/);
   });

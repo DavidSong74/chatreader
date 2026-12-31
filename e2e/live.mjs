@@ -88,8 +88,9 @@ const GPT = '[data-assistant-markdown-root]';
 const ANGULAR = ':is(model-response, share-turn-viewer) .markdown';
 const REACT = '[data-model-response-turn-id]';
 const pages = [];
+const sharesOnly = process.argv.includes('--shares-only');
 await Promise.all([
-  run('ChatGPT chat', async () => {
+  !sharesOnly && run('ChatGPT chat', async () => {
     const { page, streaming } = await chat('https://chatgpt.com/', '[contenteditable="true"], textarea', GPT);
     t.check('ChatGPT chat: styled while streaming', streaming === '23px', streaming);
     await verify('ChatGPT chat', page, GPT);
@@ -100,7 +101,7 @@ await Promise.all([
     await verify('ChatGPT share', page, GPT);
     pages.push(['ChatGPT share', page, GPT]);
   }),
-  run('Gemini chat', async () => {
+  !sharesOnly && run('Gemini chat', async () => {
     const reply = `:is(${ANGULAR}, ${REACT})`;
     const { page, streaming } = await chat('https://gemini.google.com/app', '[contenteditable="true"][role="textbox"], textarea', reply);
     t.check('Gemini chat: styled while streaming', streaming === '23px', streaming);
@@ -116,8 +117,10 @@ await Promise.all([
     pages.push(['Gemini share', page, reply]);
   }),
   run('Claude share', async () => {
-    const page = await open('https://claude.ai/share/1f721c20-2499-4d23-b368-3ab57146d956', '.standard-markdown p');
-    await verify('Claude share', page, '.standard-markdown');
+    const reply = ':is(.standard-markdown, .progressive-markdown)';
+    const page = await open('https://claude.ai/share/1f721c20-2499-4d23-b368-3ab57146d956', `${reply} p`);
+    await verify('Claude share', page, reply);
+    pages.push(['Claude share', page, reply]);
   }),
 ]);
 

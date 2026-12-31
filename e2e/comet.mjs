@@ -25,10 +25,14 @@ try {
   assert.equal(await worker.evaluate(() => chrome.runtime.getManifest().name), 'chatreader');
   await worker.evaluate(() => chrome.storage.local.set({ settings: { fullscreenFocus: true, shortcuts: { focus: 'Ctrl+KeyF' } } }));
   // Let first-run windows finish opening before focusing the test window.
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(6000);
   await page.bringToFront();
-  await worker.evaluate(async () => chrome.windows.update((await chrome.windows.getCurrent()).id, { focused: true }));
+  const testWindow = await worker.evaluate(async () => (await chrome.windows.getCurrent()).id);
+  const foreground = () => worker.evaluate((id) => chrome.windows.update(id, { focused: true }), testWindow);
+  await foreground();
   await page.waitForTimeout(250);
+  assert.ok(await worker.evaluate(async (id) => (await chrome.windows.get(id)).focused, testWindow),
+    'The disposable Comet window must be in front to test fullscreen.');
   const measure = () => page.evaluate(() => ({
     fullscreen: !!document.fullscreenElement, controls: outerHeight - innerHeight,
     composer: !!document.querySelector('.composer').offsetHeight,
@@ -36,12 +40,17 @@ try {
   const before = await measure();
   assert.ok(before.controls > 55 && before.composer && !before.fullscreen);
   await page.keyboard.press('Control+f');
-  await page.waitForTimeout(2450);
+  // First-run UI can take focus during document fullscreen. Keep the test
+  // window in front, as it would be for a reader using the shortcut.
+  await page.waitForTimeout(500);
+  await foreground();
+  await page.waitForFunction(() => document.fullscreenElement && outerHeight - innerHeight < 10, null, { timeout: 6000 });
   const during = await measure();
   console.log({ before, during });
   assert.ok(during.fullscreen && during.controls < 10 && !during.composer);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(2000);
+  await page.waitForFunction((gap) => !document.fullscreenElement && outerHeight - innerHeight === gap &&
+    document.querySelector('.composer').offsetHeight, before.controls, { timeout: 6000 });
   const after = await measure();
   console.log({ after });
   assert.deepEqual(after, before);

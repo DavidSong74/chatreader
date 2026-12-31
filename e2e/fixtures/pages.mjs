@@ -42,7 +42,7 @@ const P = (t) => `<p class="Paragraph-kKnbIo">${t}</p>`;
 const redesign = {
   id: 'chatgpt-2026-app', url: 'https://chatgpt.com/app', evidence: 'reported', scheme: 'html[data-theme]',
   prose: '[data-markdown-text-style="assistant-message"]:not([data-markdown-text-tone])', stream: '[data-markdown-text-style="assistant-message"]:not([data-markdown-text-tone])',
-  bubble: '[data-user-message-bubble]', sidebar: null, widget: '[data-markdown-text-tone="tertiary"] p', paragraph: P,
+  bubble: '[data-user-message-bubble]', sidebar: 'nav.rail', widget: '[data-markdown-text-tone="tertiary"] p', paragraph: P,
   // Only the active mode's switches are shipped, every answer repeats the mode,
   // and the rail uses a color no adapter names, as an unknown surface would.
   html: doc({

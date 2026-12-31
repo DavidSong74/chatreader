@@ -20,10 +20,15 @@ export function isSafeCssValue(value: string): boolean {
   for (const c of value) {
     if (quote) { if (c === quote) quote = ''; continue; }
     if (c === '"' || c === "'") quote = c;
+    else if (c === '[' || c === ']') return false;
     else if (c === '(') depth++;
     else if (c === ')' && --depth < 0) return false;
   }
   return !quote && depth === 0;
+}
+
+export function isFont(value: string): boolean {
+  return isSafeCssValue(value) && (typeof CSS === 'undefined' || !CSS.supports || CSS.supports('font-family', value));
 }
 
 export function isColor(value: string): boolean {
@@ -46,7 +51,7 @@ export function validValue(key: AppearanceKey, value: unknown): unknown {
     case 'choice':
       return field.options.some(([v]) => v === value) ? value : undefined;
     case 'font':
-      return typeof value === 'string' && isSafeCssValue(value) ? value.trim() : undefined;
+      return typeof value === 'string' && isFont(value) ? value.trim() : undefined;
     case 'color':
       return typeof value === 'string' && isColor(value) ? value.trim() : undefined;
   }
@@ -118,4 +123,34 @@ export function cleanSettings(input: unknown): Settings {
     fullscreenFocus: bool(input.fullscreenFocus, base.fullscreenFocus),
     shortcuts: readShortcuts(keys),
   };
+}
+
+// Storage recovery may discard bad fields. A restore must never do that
+// silently, even for a single nested override or a duplicate preset ID.
+function sameData(input: unknown, expected: unknown): boolean {
+  if (Array.isArray(expected)) {
+    return Array.isArray(input) && input.length === expected.length &&
+      expected.every((value, i) => sameData(input[i], value));
+  }
+  if (!isObject(expected)) return input === expected;
+  return isObject(input) && Object.keys(input).length === Object.keys(expected).length &&
+    Object.keys(expected).every((key) => Object.hasOwn(input, key) && sameData(input[key], expected[key]));
+}
+
+export function validateBackup(input: unknown): Settings {
+  const error = new Error('This backup is incomplete or invalid. Your settings have not changed.');
+  if (!isObject(input) || !isObject(input.shortcuts)) throw error;
+  // 1.0 had only panel and toggle. 1.0 and 1.1 both predate the side
+  // outline and fullscreen preferences. All use the same file version.
+  const candidate = { ...input };
+  if (!('outlineSide' in input) && !('fullscreenFocus' in input)) {
+    candidate.outlineSide = 'right';
+    candidate.fullscreenFocus = false;
+    if (Object.keys(input.shortcuts).length === 2 && 'panel' in input.shortcuts && 'toggle' in input.shortcuts) {
+      candidate.shortcuts = { ...readShortcuts(), ...input.shortcuts };
+    }
+  }
+  const settings = cleanSettings(candidate);
+  if (!sameData(candidate, settings)) throw error;
+  return settings;
 }

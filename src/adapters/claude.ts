@@ -37,7 +37,10 @@ export const claude: Adapter = {
   tokenVariable: null,
   tokenColors: {},
 
-  turns: ['[data-cds="AssistantMessage"]', '[data-cds="UserMessage"]'],
+  turns: [
+    '[data-cds="AssistantMessage"]', '[data-cds="UserMessage"]',
+    ':is(.font-claude-response, .font-claude-message):not([data-cds="AssistantMessage"] *, [data-cds="UserMessage"] *)',
+  ],
   threads: ['main', '[role="main"]', '[data-autoscroll-container]'],
   flushBlocks: [],
   gutters: [],
