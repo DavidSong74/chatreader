@@ -182,5 +182,7 @@ export interface Settings {
   platforms: Record<PlatformId, PlatformSettings>;
   customCssOn: boolean;
   customCss: string;
+  outlineSide: 'left' | 'right' | 'off';
+  fullscreenFocus: boolean;
   shortcuts: Shortcuts;
 }

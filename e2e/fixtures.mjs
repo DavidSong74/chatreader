@@ -135,6 +135,82 @@ await all(async (f, page, { send }) => {
 });
 t.check('outline text is never saved', !JSON.stringify(await session.read()).includes('brew tea'));
 
+// A closed shadow tree keeps the labels out of page scripts. Use Chromium's
+// accessibility tree to find the same buttons a keyboard or screen reader sees.
+const railPage = pages[0].page;
+await railPage.bringToFront();
+const rail = railPage.locator('[data-chatreader-outline]');
+const cdp = await session.context.newCDPSession(railPage);
+async function accessibleButton(name) {
+  const tree = await cdp.send('Accessibility.getFullAXTree');
+  return tree.nodes.find((n) => n.role.value === 'button' && n.name.value === name);
+}
+async function clickAccessible(button) {
+  const { model } = await cdp.send('DOM.getBoxModel', { backendNodeId: button.backendDOMNodeId });
+  const [x, y, , , x2, y2] = model.content;
+  await railPage.mouse.click((x + x2) / 2, (y + y2) / 2);
+}
+await rail.waitFor({ timeout: 3000 });
+t.check('side outline: default right, collapsed without labels', (await rail.boundingBox()).x > 1200 && !(await accessibleButton('Steps')));
+await railPage.locator('[data-assistant-markdown-root] section').evaluate((el) => el.insertAdjacentHTML('beforeend',
+  '<h2>Choosing the right temperature</h2><h3>Green tea</h3><h3>Black tea</h3><h2>Timing</h2><h2>Second infusion</h2><h2>Further reading</h2><div style="height:1200px"></div>'));
+await railPage.waitForTimeout(350);
+t.check('side outline: streamed headings add markers', (await rail.boundingBox()).height > 100);
+await rail.hover();
+await settled();
+const last = await accessibleButton('Further reading');
+t.check('side outline: hover reveals headings and questions', Boolean(last && await accessibleButton('How do I brew tea?')));
+await railPage.screenshot({ path: artifacts + 'side-outline.png' });
+await clickAccessible(last);
+await settled();
+t.check('side outline: jumps and dismisses', Math.abs((await railPage.getByText('Further reading').boundingBox()).y - 450) < 50 && !(await accessibleButton('Steps')));
+await change((s) => ({ ...s, outlineSide: 'left' }));
+t.check('side outline: left stays beside the sidebar', (await rail.boundingBox()).x >= 200 && (await rail.boundingBox()).x < 240);
+await railPage.locator('nav').first().evaluate((el) => el.style.width = '0px');
+await settled();
+t.check('side outline: follows collapsing sidebar', (await rail.boundingBox()).x < 50);
+await rail.click();
+await railPage.keyboard.press('Enter');
+await settled();
+t.check('side outline: keyboard opens on current heading', !(await accessibleButton('Steps')) && Math.abs((await railPage.getByText('Further reading').boundingBox()).y - 450) < 50);
+await change((s) => ({ ...s, outlineSide: 'off' }));
+t.check('side outline: popup only leaves no rail', (await rail.count()) === 0 && (await pages[0].send('chatreader:outline')).length === 9);
+await change((s) => ({ ...s, outlineSide: 'right', fullscreenFocus: true, shortcuts: { focus: 'Alt+Shift+KeyF' } }));
+await railPage.bringToFront();
+const fullscreen = () => railPage.evaluate(() => document.fullscreenElement === document.documentElement);
+await railPage.keyboard.press('Alt+Shift+F');
+await settled();
+t.check('fullscreen: focus shortcut requests page fullscreen', await fullscreen() && !(await railPage.locator('.composer').isVisible()));
+await railPage.keyboard.press('Alt+Shift+F');
+await settled();
+t.check('fullscreen: same shortcut restores page', !(await fullscreen()) && await railPage.locator('.composer').isVisible());
+await railPage.keyboard.press('Alt+Shift+F');
+await settled();
+await railPage.evaluate(() => document.exitFullscreen());
+await settled();
+t.check('fullscreen: browser exit restores chat controls', await railPage.locator('.composer').isVisible());
+await railPage.evaluate(() => document.documentElement.requestFullscreen());
+await railPage.keyboard.press('Alt+Shift+F');
+await railPage.keyboard.press('Alt+Shift+F');
+await settled();
+t.check('fullscreen: existing fullscreen belongs to the site', await fullscreen());
+await railPage.evaluate(() => document.exitFullscreen());
+await railPage.reload();
+await settled();
+await pages[0].send('chatreader:focus');
+await settled();
+if (!(await fullscreen())) {
+  const fallback = await accessibleButton('Enter fullscreen');
+  t.check('fullscreen: offers an in-page gesture if denied', Boolean(fallback));
+  if (fallback) await clickAccessible(fallback);
+  await settled();
+}
+t.check('fullscreen: direct or fallback entry works', await fullscreen());
+await change((s) => ({ ...s, enabled: false, shortcuts: {}, fullscreenFocus: false }));
+t.check('fullscreen: disabling restores page and removes rail', !(await fullscreen()) && (await rail.count()) === 0);
+await change((s) => ({ ...s, enabled: true }));
+await cdp.detach();
+
 // Simulate renamed prose containers. Leave one empty chat and one intact chat open.
 await all(async (f, page) => {
   if (f.id === 'chatgpt-legacy') return;
@@ -278,6 +354,8 @@ await session.context.close();
 session = await launch({ profile });
 await serve(session);
 const reopened = await session.context.newPage();
+// A fullscreen session can restore a smaller window on the next launch.
+await reopened.setViewportSize({ width: 1280, height: 900 });
 await reopened.goto(FIXTURES.at(-1).url);
 // A browser that has just started can take a moment to run its first content script.
 for (let i = 0; i < 50 && (await look(reopened, '.answer p')).size !== '31px'; i++) await settled();
@@ -291,6 +369,13 @@ options.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); 
 await options.goto(`chrome-extension://${session.id}/options.html`);
 await options.setViewportSize({ width: 1440, height: 900 });
 await options.getByRole('button', { name: 'Use Medium Dark' }).click();
+await options.getByRole('button', { name: 'Layout' }).click();
+await options.getByRole('combobox', { name: 'Side outline' }).selectOption('left');
+await options.getByRole('switch', { name: 'Fullscreen in focus mode' }).click();
+await settled();
+t.check('options: side and fullscreen preferences are saved', (await session.read()).outlineSide === 'left' && (await session.read()).fullscreenFocus);
+await options.getByRole('combobox', { name: 'Side outline' }).selectOption('right');
+await options.getByRole('switch', { name: 'Fullscreen in focus mode' }).click();
 await options.getByRole('button', { name: 'Typography' }).click();
 const size = options.getByRole('textbox', { name: 'Size, exact value', exact: true }).first();
 await size.fill('57');
@@ -357,7 +442,8 @@ await press('I');
 t.check('text shortcut follows site override', (await look(reopened, '.answer p')).size === '32px' && (await session.read()).appearance.bodySize === 23);
 await press('D');
 await press('W');
-t.check('width shortcut follows global value', (await look(reopened, '.answer p')).width === 760);
+const width = (await look(reopened, '.answer p')).width;
+t.check('width shortcut follows global value', width === 760, JSON.stringify({ width, saved: (await session.read()).appearance.readingWidth, viewport: await reopened.evaluate(() => innerWidth) }));
 await press('N');
 await press('T');
 t.check('theme shortcut picks Paper', (await session.read()).activePresetId === 'paper');

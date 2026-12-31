@@ -2,6 +2,8 @@ import type { Adapter, Scheme } from '@/adapters/types';
 import { resolveAppearance } from '@/settings/operations';
 import type { PlatformId, Settings } from '@/settings/schema';
 import { createSelfCheck } from './self-check';
+import { createFullscreen } from './fullscreen';
+import { createSideOutline } from './side-outline';
 import { createOutline } from './outline';
 import { wantedScheme } from './design-tokens';
 import { buildStylesheet, expandCustomCss } from './stylesheet';
@@ -20,10 +22,8 @@ export interface Status {
 /**
  * Attaches the generated CSS to a page and takes it away again.
  *
- * Styles live in constructed stylesheets, not in <style> elements: nothing is
- * inserted into a DOM the site's framework is about to hydrate, and they come
- * last in the cascade. Because plain CSS does the work, streamed text and
- * in-app navigation need no DOM observation.
+ * Constructed stylesheets style streamed prose without rewriting the transcript.
+ * The optional side outline manages its own isolated control outside the chat.
  */
 export function createEngine(adapter: Adapter, doc: Document, notify: (warning: boolean) => void) {
   // Kept apart so a mistake in custom CSS can't damage the generated rules.
@@ -31,6 +31,9 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
   const custom = new CSSStyleSheet();
   let active = false;
   const outline = createOutline(adapter, doc);
+  const rail = createSideOutline(doc, adapter, outline);
+  let fullscreenFocus = false;
+  const fullscreen = createFullscreen(doc, exitFocus);
   const check = createSelfCheck(adapter, doc, notify);
   const focus = new CSSStyleSheet();
   let focused = false;
@@ -52,17 +55,23 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
 
   const scheme = createSchemeSwitch(adapter, doc);
 
-  const escape = (event: KeyboardEvent) => {
-    if (!focused || event.key !== 'Escape' || event.isComposing || !event.isTrusted) return;
+  function exitFocus() {
     focused = false;
+    fullscreen.leave();
     attach();
+    rail.refresh();
+  }
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.isComposing || !event.isTrusted) return;
+    if (rail.expanded) rail.close();
+    else if (focused) exitFocus();
   };
   // A site may replace the adopted list wholesale during navigation.
   const recheck = () => attach();
   const navigate = () => {
-    focused = false;
+    rail.close();
+    exitFocus();
     check.reset();
-    attach();
   };
   doc.addEventListener('keydown', escape, true);
   const navigation = (doc.defaultView as unknown as { navigation?: EventTarget } | null)?.navigation;
@@ -75,18 +84,26 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
       active = settings.enabled && platform.enabled;
       const look = resolveAppearance(settings, adapter.id);
       const styling = active && (look.typographyOn || look.colorsOn || look.layoutOn);
+      fullscreenFocus = settings.fullscreenFocus;
       if (!styling) focused = false;
+      if (!focused || !fullscreenFocus) fullscreen.leave();
       check.enable(styling);
       const css = settings.customCssOn ? `${settings.customCss}\n${platform.customCss}` : '';
       base.replaceSync(active ? buildStylesheet(adapter, look) : '');
       custom.replaceSync(active ? expandCustomCss(adapter, css) : '');
       attach();
       scheme.want(active ? wantedScheme(look) : null);
+      rail.setSide(styling ? settings.outlineSide : 'off');
     },
 
     toggleFocus() {
-      focused = !focused && canFocus();
-      attach();
+      if (focused) exitFocus();
+      else if (canFocus()) {
+        focused = true;
+        if (fullscreenFocus) fullscreen.enter();
+        attach();
+        rail.refresh();
+      }
       return focused;
     },
     outline: () => active ? outline.list() : [],
@@ -108,6 +125,8 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
     dispose() {
       active = false;
       check.enable(false);
+      fullscreen.dispose();
+      rail.setSide('off');
       doc.removeEventListener('keydown', escape, true);
       attach();
       scheme.dispose();

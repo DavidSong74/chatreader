@@ -8,6 +8,10 @@
 
 **An ! appears on the icon.** The page has answer-like blocks but no recognized prose after two checks. Reload the chat. If it persists on a finished answer, inspect the surrounding message and update the adapter. Empty chats and loading screens normally stay quiet. A missing warning does not prove that every element is styled correctly.
 
+**The side outline is missing.** Check All settings → Layout → Side outline. Select Left or Right, use a theme other than Native and open a chat with questions or headings. The toolbar popup still offers Outline when the side markers are off.
+
+**Tabs stay visible in focus mode.** Turn on Fullscreen in focus mode in Layout, leave focus mode and start it again using your shortcut. If an Enter fullscreen button appears on the chat, click it. Your browser may restrict fullscreen or keep its toolbar visible.
+
 **Focus mode is hiding the message box.** Press Escape on the page or choose Exit focus in the popup. If the sidebar stays hidden, check Layout → Hide sidebar.
 
 **A shortcut does nothing.** Click the page first, since shortcuts need it to have focus. If it still fails, Chrome or macOS may use the combination: record another.

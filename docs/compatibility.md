@@ -31,7 +31,13 @@ The live Claude chat had paragraphs, lists and code, but no headings, tables or 
 
 Tested Outline and Focus mode in Chromium on public ChatGPT and Gemini share pages. Questions and headings appeared, jumping worked, and the visible page controls disappeared and returned. Claude's public answer did not load. Tests on seven recreated pages cover these tools, including preserving drafts. Shortcut edits and simulated layout changes were checked locally. Comet and signed-in sessions remain unverified.
 
+## Side outline and fullscreen in 1.2
+
+On public ChatGPT and Gemini share pages, the new side outline expanded on hover and the focus shortcut entered and left document fullscreen in Chromium. The Claude share page did not load. The local fixture suite also covers moving the outline, jumping to sections, keyboard use, streaming, fullscreen fallback, and preserving a pre-existing fullscreen session. Comet and signed-in sessions remain unverified.
+
 ## Known limits
+
+- The browser decides which controls disappear in fullscreen. A page cannot individually hide its browser's tab strip. When fullscreen is unavailable, regular focus mode still works.
 
 - Outline can only list questions and headings the site has loaded. Bold paragraphs are not headings.
 - Focus mode may leave controls visible on an unfamiliar layout. It requires a conversation and exits on navigation.

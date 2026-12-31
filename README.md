@@ -37,9 +37,13 @@ After changing the code, run `npm run build` again, press the reload arrow on th
 
 **Popup** (toolbar icon): turn chatreader on or off everywhere or on this site, pick a theme, and set the font, size and width. **Native look** puts the site back. If the site has settings of its own, the popup changes those; otherwise it changes the shared ones.
 
-**Outline** lists your questions and the headings in each answer. Click an entry to jump there. The highlighted row shows your current section. Use **Refresh** after an answer streams in or the site loads older messages.
+**Side outline** shows a small stack of marks on the right edge of the chat. Hover or click to see your questions and nested headings. The brighter mark follows your reading position. Click a row to jump. In **All settings → Layout → Side outline**, choose Right, Left or Popup only. The toolbar popup still has its own **Outline** with a Refresh button.
+
+![Expanded side outline in Medium Dark](docs/images/side-outline.png)
 
 **Focus mode** hides the sidebar, header and message box in this tab. Press **Escape** on the chat page, use the same shortcut again or click **Exit focus** in the popup. Drafts stay in the message box. Navigating to another chat exits focus mode.
+
+**Fullscreen** is optional. Enable **All settings → Layout → Fullscreen in focus mode** to ask the browser to hide the tabs and address bar too. The focus shortcut is the most direct way in. If the popup needs another click, choose **Enter fullscreen** on the chat. Leave with Escape or the same shortcut.
 
 **Shortcuts** start unassigned. Go to **All settings → Shortcuts**, click **Set shortcut** and press the keys you want. They work on supported pages and in the popup.
 
@@ -74,7 +78,7 @@ $prose p { hyphens: auto !important; }
 
 ## Privacy
 
-The extension asks for one permission, `storage`, and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. When you open Outline, the content script reads short question and heading labels for display in the popup. They stay in memory inside the browser and are never saved. The self-check looks at page structure and sends only a yes/no warning to the extension worker. The extension makes no network requests. Custom CSS you write can load remote files if you put a URL in it.
+The extension asks for one permission, `storage`, and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. The side markers track elements without reading their labels. Opening either outline reads short question and heading labels for display. They stay in memory inside the browser and are never saved. The self-check looks at page structure and sends only a yes/no warning to the extension worker. The extension makes no network requests. Custom CSS you write can load remote files if you put a URL in it.
 
 ## Develop
 

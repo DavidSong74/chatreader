@@ -1,6 +1,6 @@
 # How it works
 
-chatreader turns settings into CSS and attaches it to the page. It adds no elements and rewrites no text.
+chatreader turns settings into CSS and attaches it to the page. It leaves conversation content untouched. The side outline and temporary fullscreen button each use an isolated shadow root outside the transcript.
 
 ```
 settings (chrome.storage.local)
@@ -24,7 +24,9 @@ adapter (this site's selectors) ───────┘
 
 **Outline on demand.** The popup asks the content script for short labels from the same user bubbles and heading selectors used for styling. It renders labels as plain text. A weak map assigns random IDs to DOM elements. The jump handler checks that the chosen element still exists, so a new message inserted earlier cannot redirect a jump. Closing the popup drops its list.
 
-**Focus mode belongs to one document.** An extra constructed sheet hides the adapter's sidebar and page controls. The composer stays mounted. Escape, navigation and disabling the extension detach the sheet. No focus state is written to storage.
+**Side outline.** A filtered observer refreshes the list of elements when question bubbles or headings arrive or disappear. Nested scrolling updates the current mark with a binary search on the next animation frame. Only opening the panel reads labels, and closing it removes the rows. The display condenses long conversations into at most 64 marks while keeping all the loaded sections in the list.
+
+**Focus mode belongs to one document.** An extra constructed sheet hides the adapter's sidebar and page controls. The composer stays mounted. Escape, navigation and disabling the extension detach the sheet. The optional fullscreen preference uses the Fullscreen API during a user gesture. If the popup cannot transfer the gesture, a temporary button lets the user confirm in the chat. The extension releases only fullscreen it requested. The preference persists, while each focus session stays in memory.
 
 **Self-check.** CSS styles streamed text automatically. A separate observer watches structural changes and selected attributes while styling is enabled. After a pause, the check compares independent assistant turn markers with the recognized prose selectors, without reading text. Two failed checks trigger a tab-specific badge. Recovery, navigation or disabling styling clears it.
 

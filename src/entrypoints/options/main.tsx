@@ -35,6 +35,27 @@ function Fields({ section, ...props }: PaneProps & { section: Section }) {
         <p className="lede">{on ? 'Applied to pages.' : `Off. Sites keep their own ${section}.`}</p>
         <Toggle label={`Apply ${section}`} checked={on} onChange={(v) => update((s) => setValues(s, scope, { [master]: v }))} />
       </div>
+      {section === 'layout' && (
+        <section>
+          <h3>Reading tools · All sites</h3>
+          <label className="row">
+            <span>Side outline</span>
+            <select value={settings.outlineSide} onChange={(e) => update((s) => ({ ...s, outlineSide: e.target.value as Settings['outlineSide'] }))}>
+              <option value="right">Right</option>
+              <option value="left">Left</option>
+              <option value="off">Popup only</option>
+            </select>
+          </label>
+          <div className="row site-row">
+            <div className="row-label">
+              <span>Fullscreen in focus mode</span>
+              <small>Ask the browser to hide tabs and the address bar. Press Esc to exit.</small>
+            </div>
+            <Toggle label="Fullscreen in focus mode" checked={settings.fullscreenFocus}
+              onChange={(fullscreenFocus) => update((s) => ({ ...s, fullscreenFocus }))} />
+          </div>
+        </section>
+      )}
       <fieldset disabled={!on}>
         {[...groups].map(([group, keys]) => (
           <section key={group}>

@@ -43,6 +43,16 @@ describe('validation', () => {
     for (const good of ['"Source Serif 4", serif', 'oklch(0.7 0.1 200 / 50%)', "'Iowan Old Style'"]) expect(isSafeCssValue(good), good).toBe(true);
   });
 
+  it('migrates reading tools, validates imports and preserves preferences across themes', () => {
+    expect(cleanSettings({ version: 1 })).toMatchObject({ outlineSide: 'right', fullscreenFocus: false });
+    expect(cleanSettings({ outlineSide: 'invalid', fullscreenFocus: 'yes' })).toEqual(createDefaults());
+    for (const outlineSide of ['left', 'off'] as const) {
+      const s = { ...createDefaults(), outlineSide, fullscreenFocus: true };
+      const saved = ops.exportSettings(ops.applyPreset(s, 'all', 'paper'));
+      expect(ops.importJson(createDefaults(), saved).settings).toMatchObject({ outlineSide, fullscreenFocus: true });
+    }
+  });
+
   it('turns damaged storage into complete settings', () => {
     for (const junk of [undefined, null, 7, 'x', [], {}, { appearance: 3, platforms: [], customPresets: 'no' }]) expect(cleanSettings(junk)).toEqual(createDefaults());
     const s = cleanSettings({

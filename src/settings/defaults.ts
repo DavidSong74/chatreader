@@ -13,5 +13,7 @@ export const createDefaults = (): Settings => ({
   platforms: { chatgpt: platform(), gemini: platform(), claude: platform() },
   customCssOn: true,
   customCss: '',
+  outlineSide: 'right',
+  fullscreenFocus: false,
   shortcuts: readShortcuts(),
 });

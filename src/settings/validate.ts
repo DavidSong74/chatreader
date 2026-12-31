@@ -114,6 +114,8 @@ export function cleanSettings(input: unknown): Settings {
     platforms,
     customCssOn: bool(input.customCssOn, true),
     customCss: text(input.customCss),
+    outlineSide: input.outlineSide === 'left' || input.outlineSide === 'off' ? input.outlineSide : base.outlineSide,
+    fullscreenFocus: bool(input.fullscreenFocus, base.fullscreenFocus),
     shortcuts: readShortcuts(keys),
   };
 }
