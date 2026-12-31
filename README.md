@@ -1,102 +1,134 @@
-<img src="public/icon/icon.svg" width="64" height="64" alt="">
+# <img src="public/icon/icon.svg" width="36" height="36" alt=""> chatreader
 
-# chatreader
+Read long answers in **ChatGPT, Gemini and Claude** with the type, spacing and colors you like. Jump between sections or hide the chat controls while you read. Everything happens in the original conversation.
 
-A Chrome extension that makes ChatGPT, Gemini and Claude comfortable to read. It restyles answers in place, so the conversation, the message box and every button keep working as before.
+Free and open source. No chatreader account, tracking or subscription.
 
-It opens with **Medium Dark**: Charter at 23px, 1.7 line height, a 720px column on `#191919`. That is only a starting point. Every font, size, color and margin can be changed, saved as a theme, and set separately for each site.
+[Install](#install) · [Compare themes](#compare-themes) · [Reading tools](#reading-tools) · [Customize](#customize) · [Troubleshooting](docs/troubleshooting.md)
 
-Free, no account, no tracking. Settings stay in your browser.
+![Medium Dark in focus mode with the side outline open and the current section highlighted](docs/images/side-outline.png)
 
-![A Gemini answer in Medium Dark](docs/images/medium-dark.png)
-
-| Before | Paper theme |
-| --- | --- |
-| ![The same answer as Gemini shows it](docs/images/before.png) | ![The same answer in the Paper theme](docs/images/paper.png) |
+*The built extension running in Chromium on a local sample conversation. The screenshots use invented text so you can compare the same passage across themes.*
 
 ## Install
 
-You need Node 22 or later and a current version of Chrome or another Chromium browser.
+Use Chrome or a Chromium browser such as Comet. To build the extension, install Git and Node.js with npm. Node 26 is a good choice.
 
 ```sh
 git clone https://github.com/DavidSong74/chatreader.git
 cd chatreader
-npm install
+npm ci
 npm run build
 ```
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Choose **Load unpacked** and select `.output/chrome-mv3`. On a Mac, press ⌘⇧. in the file picker to see the hidden folder.
-3. Reload any ChatGPT, Gemini or Claude tab that was already open. This is needed only once.
+1. Open `chrome://extensions` or your browser’s **Manage extensions** page. Turn on **Developer mode**.
+2. Click **Load unpacked** and select `.output/chrome-mv3` inside the cloned folder. On macOS, press **⌘⇧.** in the file picker to show hidden folders.
+3. Reload any open ChatGPT, Gemini or Claude tabs. Pin **chatreader** from the Extensions menu for quick access.
 
-After changing the code, run `npm run build` again, press the reload arrow on the extension's card, and reload the site.
+To update a cloned copy, run `git pull --ff-only`, `npm ci` and `npm run build` in the same folder. Click **Reload** on the extension card, then refresh your chat tabs. Everyday changes to reading settings take effect immediately.
 
-## Use
+## Compare themes
 
-<img src="docs/images/popup.png" width="300" align="right" alt="The popup">
+**Medium Dark** is the default. It starts with 23 px Charter, a line height of 1.7 and a 720 px column on `#191919`. If Charter is unavailable, the browser tries Georgia, Times New Roman, then its default serif.
 
-**Popup** (toolbar icon): turn chatreader on or off everywhere or on this site, pick a theme, and set the font, size and width. **Native look** puts the site back. If the site has settings of its own, the popup changes those; otherwise it changes the shared ones.
+| Native · sample page styles | Medium Dark · 720 px |
+| :--- | :--- |
+| ![Sample page with its original sans-serif text](docs/images/before.png) | ![Large serif text and sans-serif headings on charcoal](docs/images/medium-dark.png) |
+| **Paper · 660 px** | **Light Editorial · 680 px** |
+| ![Serif headings and brown text on warm paper](docs/images/paper.png) | ![Dark text and sans-serif headings on white](docs/images/light-editorial.png) |
 
-**Side outline** shows a small stack of marks on the right edge of the chat. Hover or click to slide the outline into view. Move away to dismiss a hover preview. The panel skips animations when you prefer reduced motion. The brighter mark follows your reading position. Click a row to jump. In **All settings → Layout → Side outline**, choose Right, Left or Popup only. The toolbar popup still has its own **Outline** with a Refresh button.
+Open **chatreader** in the toolbar to switch themes or adjust the font, text size and column width. The top switch pauses chatreader everywhere. The switch beside the site name pauses it on that site alone. Both keep your settings.
 
-![Expanded side outline in Medium Dark](docs/images/side-outline.png)
+## Reading tools
 
-**Focus mode** hides the sidebar, header and message box in this tab. Press **Escape** on the chat page, use the same shortcut again or click **Exit focus** in the popup. Drafts stay in the message box. Navigating to another chat exits focus mode.
+<p align="center">
+  <img src="docs/images/popup.png" width="340" alt="Toolbar popup with Medium Dark selected and optional fullscreen enabled">
+  &nbsp;
+  <img src="docs/images/outline.png" width="340" alt="Popup outline with a question and nested answer headings">
+</p>
 
-**Fullscreen** is optional. Turn on **Fullscreen in focus mode** in the toolbar popup or under **All settings → Layout** to hide the tabs and address bar too. The focus shortcut is the most direct way in. If the popup needs another click, choose **Enter fullscreen** on the chat. Leave with Escape or the same shortcut.
+### Jump to a section
 
-**Shortcuts** start unassigned. Go to **All settings → Shortcuts**, click **Set shortcut** and press the keys you want. They work on supported pages and in the popup.
+Hover over the marks on the right edge of a chat. The outline slides out and highlights your current section. Click a question or heading to jump there, or move away to dismiss the preview. You can also click the marks to open the list. The animation respects reduced motion.
 
-- Open the popup, switch chatreader on or off, or toggle focus mode.
-- Change text size by 1 px or column width by 40 px. Width keys leave full-width mode. These actions follow the popup's site overrides and respect the Typography and Layout switches.
-- Cycle through all themes in menu order. Save any edits you want to keep as a theme first.
+Under **All settings → Layout → Side outline**, choose **Right**, **Left** or **Popup only**. The toolbar’s **Outline** button works even when the marks are hidden. Use **Refresh** there to pick up new headings as an answer streams.
 
-**An ! on the icon** means chatreader sees a possible answer but can’t recognize the layout. Reload the tab and check the popup. The [troubleshooting guide](docs/troubleshooting.md) explains the limits of this check.
+### Read in focus mode
 
-<img src="docs/images/outline.png" width="300" alt="Outline showing a question and nested headings">
+Choose **Focus mode** to hide the sidebar, header and message box in the current tab. Your draft stays in place. Press **Esc** on the page, repeat the shortcut or choose **Exit focus** to bring the controls back. Switching conversations also ends focus mode.
 
-**All settings** opens the full page, with a live preview:
+To hide the **browser tabs and address bar** too, turn on **Fullscreen in focus mode** in the popup or under **All settings → Layout**. Fullscreen is off by default. Use your focus shortcut or click **Focus mode**. If the browser asks for another click, choose **Enter fullscreen** on the page. Comet may take a moment to expand the window.
 
-| Page | What it does |
-| --- | --- |
-| Themes | Medium Dark, Paper, Light Editorial and Native, plus your own. Save, duplicate, rename, export, delete |
-| Typography, Colors, Layout | Every property. Each page has its own switch, so you can keep the type and leave the site's colors alone |
-| Sites | Turn a site off, or give it its own settings |
-| Custom CSS | Your own rules, for all sites or one |
-| Shortcuts | Record your own keys |
-| Backup | Export, import, reset |
+<details>
+<summary>See the outline and fullscreen settings</summary>
 
-![The Typography page with its live preview](docs/images/settings.png)
+![Layout settings with the side outline on the right and fullscreen enabled](docs/images/layout.png)
 
-Sliders cover the useful range. The box beside each one takes any valid number, such as 60px text or a 1600px column. The font menu also accepts any font installed on your computer: choose the custom option and type its name.
+</details>
 
-In custom CSS, `$prose`, `$heading`, `$code` and `$user` stand for the right selector on each site:
+### Set your shortcuts
+
+Shortcuts start unassigned. In **All settings → Shortcuts**, click **Set shortcut** beside an action and press the keys you want. They work on supported pages and in the popup.
+
+- Open the panel, toggle chatreader or enter and leave focus mode.
+- Adjust text size by 1 px or column width by 40 px. The width keys leave full-width mode.
+- Cycle through themes in menu order. Save edits you want to keep before switching.
+
+<details>
+<summary>See an example keyboard setup</summary>
+
+![Example shortcuts using Option and Shift with F for focus, arrows for size and width, and T for the next theme](docs/images/shortcuts.png)
+
+</details>
+
+## Customize
+
+Open **All settings** to see a live preview. You can switch **Typography**, **Colors** and **Layout** on or off independently. For example, turn off Colors to keep the site’s palette while using your own type and spacing.
+
+![Typography controls alongside a live preview of prose, headings, lists and a quotation](docs/images/settings.png)
+
+- **Typography** lets you set body, heading, table and code styles separately. Enter an installed font by name or type an exact number beside a slider, even beyond its range.
+- **Sites** lets you give one site its own theme or change a single setting. For example, choose **ChatGPT only** in Layout and widen the column. Gemini and Claude keep the shared width. Choose **Use shared** under Sites to remove the overrides.
+- **Themes** lets you save your current look, duplicate a preset, reset edits or export a theme. **Restore native look everywhere** clears appearance overrides and switches off custom CSS.
+- **Backup** exports settings, themes and custom CSS as JSON. Importing a theme adds it to your collection. Importing a full backup replaces your settings.
+
+<details>
+<summary>Write custom CSS</summary>
+
+In **Custom CSS**, choose all sites or just one. Use `$prose` for assistant answers, `$heading` for their headings, `$code` for code blocks and `$user` for your messages. For example, this rule enables automatic hyphenation in answer paragraphs.
 
 ```css
-$prose p { hyphens: auto !important; }
+$prose p {
+  hyphens: auto !important;
+}
 ```
 
-## Privacy
+</details>
 
-The extension asks for one permission, `storage`, and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. The side markers track elements without reading their labels. Opening either outline reads short question and heading labels for display. They stay in memory inside the browser and are never saved. The self-check looks at page structure and sends only a yes/no warning to the extension worker. The extension makes no network requests. Custom CSS you write can load remote files if you put a URL in it.
+## Privacy and compatibility
 
-## Develop
+chatreader requests the `storage` permission and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. Settings stay in your browser. The extension makes no network requests. URLs in custom CSS you add can load remote files.
+
+The side marks track page elements. Opening an outline reads short question and heading labels into memory for display. Chat text is never saved or sent by chatreader. The fullscreen fallback temporarily keeps a tab ID, a token and the previous window state so it can restore the window.
+
+An exclamation mark on the icon means the page appears to contain an answer that chatreader couldn’t recognize. Reload the chat and check the answer count in the popup. The check can miss partial layout changes. See [troubleshooting](docs/troubleshooting.md).
+
+Public ChatGPT and Gemini chats have been tested with the extension. Live Claude testing was limited, and signed-in sessions remain unverified. See the [compatibility report](docs/compatibility.md) for the checks on each site and Comet.
+
+## Development
+
+After installation, run these commands from the project folder. Rebuild before running browser checks or capturing screenshots.
 
 ```sh
-npm run dev         # rebuild on change
+npm run dev                  # Watch for changes
 npm run typecheck
-npm test            # unit tests
-npm run test:e2e    # the built extension on recreated pages, in Chromium
-npm run test:live   # the built extension on the real sites, signed out
-node e2e/comet.mjs  # macOS only, checks the installed Comet with a temporary profile
+npm test                     # Unit tests
+npm run build
+npx playwright install chromium
+npm run test:e2e             # Local browser checks
+node e2e/screenshots.mjs     # Refresh screenshots
 ```
 
-The browser tests need Chromium once: `npx playwright install chromium`. Run `npm run build` before either of them.
+Optional checks include `node e2e/comet.mjs` on macOS with Comet installed and `npm run test:live` for signed-out checks on the real sites. The live suite opens public pages and can submit a sample prompt.
 
-- [How it works](docs/architecture.md)
-- [What has been tested, and known limits](docs/compatibility.md)
-- [Fixing it when a site changes](docs/troubleshooting.md)
-
-## License
-
-[MIT](LICENSE)
+[Architecture](docs/architecture.md) · [Compatibility](docs/compatibility.md) · [Updating a site adapter](docs/troubleshooting.md#updating-an-adapter) · [MIT license](LICENSE)

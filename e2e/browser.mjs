@@ -11,6 +11,7 @@ export async function launch(options = {}) {
     channel: 'chromium',
     headless: true,
     viewport: { width: 1280, height: 900 },
+    deviceScaleFactor: options.deviceScaleFactor ?? 1,
     colorScheme: 'dark',
     args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
   });
