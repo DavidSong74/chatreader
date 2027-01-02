@@ -119,7 +119,7 @@ $prose p {
 
 ## Privacy and compatibility
 
-chatreader requests the `storage` permission and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. Settings stay in your browser. The extension makes no network requests. URLs in custom CSS you add can load remote files.
+chatreader requests the `storage` permission and runs only on `chatgpt.com`, `gemini.google.com` and `claude.ai`. Settings stay in your browser. The extension makes no network requests. URLs in custom CSS you add can load remote files. See the [privacy policy](PRIVACY.md) for details.
 
 The side marks track page elements. Opening an outline reads short question and heading labels into memory for display. Chat text is never saved or sent by chatreader. To restore a window after fullscreen, chatreader temporarily records the tab ID, a session token, the previous window state and how fullscreen started.
 
@@ -140,9 +140,10 @@ npm run zip                  # Make a ready-to-share Chrome ZIP in .output
 npx playwright install chromium
 npm run test:e2e             # Local browser checks
 node e2e/windows.mjs         # Test the Windows path in a visible Chromium window
-node e2e/screenshots.mjs     # Refresh screenshots
+node e2e/screenshots.mjs     # Refresh README screenshots
+node e2e/store.mjs           # Render and validate Chrome Web Store images
 ```
 
 For public conversations only, run `npm run test:live -- --shares-only`. Running `npm run test:live` without that flag can submit a sample prompt. To check fullscreen on macOS with Comet installed, run `node e2e/comet.mjs` and leave the test window in front.
 
-[Architecture](docs/architecture.md) · [Compatibility](docs/compatibility.md) · [Updating a site adapter](docs/troubleshooting.md#updating-an-adapter) · [MIT license](LICENSE) · [Bundled font sources and licenses](public/fonts/)
+[Architecture](docs/architecture.md) · [Compatibility](docs/compatibility.md) · [Updating a site adapter](docs/troubleshooting.md#updating-an-adapter) · [Store listing assets](docs/store/) · [MIT license](LICENSE) · [Bundled font sources and licenses](public/fonts/)

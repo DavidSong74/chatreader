@@ -1,0 +1,20 @@
+Read long answers in ChatGPT, Gemini and Claude with the font, spacing and page width you like. Jump back to a heading, reread a passage and ask a follow-up in the same tab.
+
+After installing, reload any open chats and click chatreader in Chrome's Extensions menu.
+
+Choose a reading theme
+Start with Medium Dark, a charcoal page with 23 px Charter and a comfortable 720 px column. Try Paper for a warmer background, Light Editorial for a bright page, or Native for the site's original look. Seven fonts come with the extension, including Charter, Literata and Atkinson Hyperlegible.
+
+Find your place
+Hover over the small marks beside a conversation to see your questions and the headings in each answer. Click a section to jump to it. Put the outline on the left or right, or keep it in the toolbar popup.
+
+Read without distractions
+Focus mode hides the sidebar, header and message box while you read. Turn on optional fullscreen to ask Chrome to hide the tabs and address bar too. Press Esc to return to the conversation.
+
+Keep your own settings
+Adjust text size, line height, paragraph spacing, colors and column width with a live preview. Give headings, tables and code their own styles. Save a theme, use different settings on each site, or export a backup. You can also set keyboard shortcuts and add custom CSS.
+
+How chatreader handles your data
+The outline reads short question and heading labels locally while it is open. chatreader never saves your conversations or sends them to a server. Preferences stay on your device. External links in CSS you add can load remote files.
+
+Free and open source. No chatreader account, subscription, ads or tracking. The chat services have their own access requirements. chatreader is an independent project and is not affiliated with OpenAI, Google or Anthropic.
