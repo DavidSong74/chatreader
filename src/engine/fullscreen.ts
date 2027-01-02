@@ -1,39 +1,16 @@
+import type { createFocusNotices } from './focus-notices';
+
 /** Only exit fullscreen that this focus session requested. Leave site media alone. */
-export function createFullscreen(doc: Document, onExit: () => void) {
+export function createFullscreen(doc: Document, onExit: () => void, notices: ReturnType<typeof createFocusNotices>) {
   const windows = navigator.platform.startsWith('Win');
   let pageToken: string | null = null;
   let windowToken: string | null = null;
   let checkTimer = 0;
-  let prompt: HTMLElement | null = null;
-  let timer = 0;
-
-  function dismiss() {
-    clearTimeout(timer);
-    prompt?.remove();
-    prompt = null;
-  }
 
   // A popup may not transfer its user gesture to the page. Offer one direct
   // click without intercepting any click meant for the conversation.
   function offerClick(manual = false) {
-    dismiss();
-    prompt = doc.createElement('div');
-    const root = prompt.attachShadow({ mode: 'closed' });
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(`
-      :host { all: initial !important; position: fixed !important; bottom: 32px !important;
-        left: 50% !important; transform: translateX(-50%) !important; z-index: 2147483601 !important; }
-      button { padding: 10px 18px; border: 1px solid #8885; border-radius: 20px; cursor: pointer;
-        box-shadow: 0 4px 18px #0003; font: 500 14px system-ui;
-        background: var(--cr-text, CanvasText); color: var(--cr-background, Canvas); }
-    `);
-    root.adoptedStyleSheets = [sheet];
-    const button = doc.createElement('button');
-    button.textContent = manual ? 'Press F11 to hide the tabs and address bar' : 'Enter fullscreen';
-    button.onclick = () => { dismiss(); if (!manual) enterPage(false); };
-    root.append(button);
-    doc.body.append(prompt);
-    timer = window.setTimeout(dismiss, 10000);
+    notices.offerFullscreen(manual ? undefined : () => enterPage(false));
   }
 
   async function requestWindow(token: string, enter: boolean, viewportHeight: number | null = null) {
@@ -57,7 +34,7 @@ export function createFullscreen(doc: Document, onExit: () => void) {
   window.addEventListener('pagehide', onExit);
 
   function leave() {
-    dismiss();
+    notices.hideOffer();
     releaseWindow();
     if (!pageToken) return;
     pageToken = null;
@@ -87,7 +64,7 @@ export function createFullscreen(doc: Document, onExit: () => void) {
 
   function enter() {
     if (windowToken || pageToken || doc.fullscreenElement) return;
-    dismiss();
+    notices.hideOffer();
     if (!windows) return enterPage(true);
     // Ask Chrome to hide its own UI. The page may not receive the popup's
     // user gesture, and document fullscreen can leave the tab strip visible.

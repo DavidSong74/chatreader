@@ -15,6 +15,7 @@ chatreader does not save conversations, send them to the developer or share them
 ## What stays on your device
 
 - **Preferences.** Chrome's local extension storage holds your themes, appearance settings, site preferences, keyboard shortcuts and any custom CSS you enter. These persist until changed, deleted or removed with the extension. chatreader does not sync them to a server.
+- **Focus tip.** A local flag remembers whether you've seen the one-time Esc tip. It contains no site or conversation information and stays out of exported settings.
 - **Fullscreen.** To restore a window it changed, chatreader can keep a tab ID, a random session identifier, the previous window state and the type of fullscreen request in Chrome's session storage. It clears this record when it releases the window. Chrome also clears session storage when the browser session ends.
 - **Fonts.** The font menu checks sample text measurements locally to show available fonts. Bundled fonts load from the extension package.
 - **Backups.** If you export a theme or settings, chatreader writes a JSON file to your device. It can include custom CSS and preferences. You control where you store or share it. Uninstalling the extension does not delete exported files.

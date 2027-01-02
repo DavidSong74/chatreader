@@ -14,6 +14,6 @@ export const createDefaults = (): Settings => ({
   customCssOn: true,
   customCss: '',
   outlineSide: 'right',
-  fullscreenFocus: false,
+  fullscreenFocus: true,
   shortcuts: readShortcuts(),
 });

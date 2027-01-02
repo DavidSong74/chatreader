@@ -10,7 +10,7 @@
 
 **The side outline is missing.** Check Settings → Layout → Side outline. Select Left or Right, use a theme other than Native and open a chat with questions or headings. The toolbar popup still offers Outline when the side markers are off.
 
-**Tabs stay visible in focus mode.** On Windows, check that `chrome://extensions` shows chatreader 1.2.3 or newer. After an update, reload the extension and refresh the chat. Switch on **Fullscreen in focus mode**, then click **Focus mode**. If **Enter fullscreen** appears, click it in the chat. In Windows Chrome you can also press [F11](https://support.google.com/chrome/answer/157179?hl=en) to enter or exit fullscreen manually. On Comet, allow a moment for the browser window to expand.
+**Tabs stay visible in focus mode.** Check **Fullscreen in focus mode** in the popup. It's on for new installs starting with 1.2.4. Updates keep your saved preference. If you just turned it on, exit focus mode and enter it again. If **Enter fullscreen** appears, click it in the chat. On Windows, check that `chrome://extensions` shows chatreader 1.2.3 or newer. You can also press [F11](https://support.google.com/chrome/answer/157179?hl=en) to enter or exit Chrome fullscreen manually. On Comet, allow a moment for the browser window to expand.
 
 **A font is missing.** Extract the entire ZIP, including the `fonts` folder beside `manifest.json`. Reload chatreader and the chat tab. Select a font under **Included with chatreader**. Those fonts work offline. A font under **on this device** may be specific to that computer. If a saved theme displays “fallback”, choose a bundled font to get a consistent result.
 

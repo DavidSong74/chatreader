@@ -1,6 +1,6 @@
 # How it works
 
-chatreader turns settings into CSS and attaches it to the page. It leaves conversation content untouched. The side outline and temporary fullscreen button each use an isolated shadow root outside the transcript.
+chatreader turns settings into CSS and attaches it to the page. It leaves conversation content untouched. The side outline has its own shadow root outside the transcript. The one-time exit hint and temporary fullscreen button share a second root.
 
 ```
 settings (chrome.storage.local)
@@ -29,6 +29,8 @@ adapter (this site's selectors) ───────┘
 **Bundled fonts.** A separate constructed stylesheet registers local WOFF2 files under names prefixed with `chatreader`. Only the three supported origins can request those packaged fonts. Chrome loads faces as needed. Turning off typography detaches the sheet. The popup, settings page and preview use the same font definitions. Settings and backups retain ordinary font names so they can move between computers.
 
 **Focus mode belongs to one document.** An extra constructed sheet hides the adapter's sidebar and page controls. The composer stays mounted. Escape, a change of URL path and disabling the extension detach the sheet. The popup passes its fullscreen preference directly in the focus request in case the setting is still being saved.
+
+**First use.** Focus starts off. The fullscreen preference defaults to on, and updates preserve saved choices and older windowed profiles. On entry the engine requests fullscreen synchronously if enabled, then asks the worker whether to show a four-second Esc hint. The worker serializes requests across tabs and stores `focusHintSeen` separately from settings and backups.
 
 **Fullscreen on Windows.** The worker requests fullscreen through [Chrome's windows API](https://developer.chrome.com/docs/extensions/reference/api/windows). This works independently of the page's fullscreen permission and viewport measurements. A rejected request gets one retry as the popup closes, then the user can try a page gesture or use F11. Other systems begin with a page fullscreen request. A temporary button offers a direct click if the popup could not transfer its gesture.
 

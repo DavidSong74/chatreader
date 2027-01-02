@@ -1,7 +1,7 @@
 // Regenerate the README images with the built extension and a local sample chat.
 import { fileURLToPath } from 'node:url';
 import { launch } from './browser.mjs';
-import { showReadingSample } from './fixtures/reading.mjs';
+import { enterReadingFocus, showReadingSample } from './fixtures/reading.mjs';
 import { FIXTURES } from './fixtures/pages.mjs';
 
 const sample = FIXTURES.find((f) => f.id === 'chatgpt-signed-out');
@@ -25,8 +25,7 @@ try {
 
   const rail = chat.locator('[data-chatreader-outline]');
   await rail.waitFor();
-  await chat.keyboard.press('Alt+Shift+F');
-  await chat.locator('.composer').waitFor({ state: 'hidden' });
+  await enterReadingFocus(chat);
   await rail.hover();
   await chat.screenshot({ path: path('side-outline'), clip: { x: 280, y: 0, width: 1160, height: 799 } });
   await chat.mouse.move(0, 0);
@@ -53,7 +52,7 @@ try {
   await popup.addInitScript((id) => { chrome.tabs.query = async () => [await chrome.tabs.get(id)]; }, tabId);
   await popup.setViewportSize({ width: 340, height: 600 });
   await popup.goto(`chrome-extension://${id}/popup.html`);
-  await popup.getByRole('switch', { name: 'Fullscreen in focus mode' }).click();
+  await popup.getByRole('switch', { name: 'Fullscreen in focus mode', checked: true }).waitFor();
   await popup.mouse.move(0, 0);
   await popup.locator('main').screenshot({ path: path('popup'), animations: 'disabled' });
   await popup.getByRole('button', { name: 'Outline' }).click();

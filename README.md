@@ -63,9 +63,11 @@ Under **Settings → Layout → Side outline**, choose **Right**, **Left** or **
 
 ### Read in focus mode
 
-Choose **Focus mode** to hide the sidebar, header and message box in the current tab. Your draft stays in place. Focus works with the Native theme and stays on when you follow a link to a section in the same chat. Press **Esc** on the page, repeat the shortcut or choose **Exit focus** to bring the controls back. Switching conversations also ends focus mode.
+Focus mode starts off. Choose **Focus mode** in the popup or use your shortcut to hide the sidebar, header and message box in the current tab. Your draft stays in place. The first time you enter focus mode, a four-second tip shows how to exit.
 
-To hide the **browser tabs and address bar** too, turn on **Fullscreen in focus mode** in the popup or under **Settings → Layout**. Fullscreen is off by default. Use your focus shortcut or click **Focus mode**. If the browser asks for another click, choose **Enter fullscreen** on the page. Comet may take a moment to expand the window.
+By default, focus mode also asks the browser to hide its **tabs and address bar**. To keep them visible, turn off **Fullscreen in focus mode** in the popup or under **Settings → Layout**. Updates keep your saved preference. If the browser asks for another click, choose **Enter fullscreen** on the page. Comet may take a moment to expand the window.
+
+Press **Esc** on the page, repeat the shortcut or choose **Exit focus** to bring the controls back. Focus works with the Native theme and stays on when you follow a link to a section in the same chat. Switching conversations ends focus mode.
 
 On Windows, chatreader asks Chrome to put the active window in fullscreen. Press **Esc** in the chat to restore the window. If the tabs stay visible, [F11 toggles Chrome fullscreen](https://support.google.com/chrome/answer/157179?hl=en).
 

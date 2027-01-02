@@ -15,7 +15,7 @@ try {
       userAgent: await page.evaluate(() => navigator.userAgent), platform: 'Win32',
     });
   }
-  await write({ fullscreenFocus: true, shortcuts: { focus: 'Alt+Shift+KeyF' } });
+  await write({ shortcuts: { focus: 'Alt+Shift+KeyF' } });
   // Disallow the page API to prove that the extension can use Chrome directly.
   await page.route(fixture.url, (r) => r.fulfill({
     contentType: 'text/html', body: fixture.html, headers: { 'Permissions-Policy': 'fullscreen=()' },
@@ -72,8 +72,11 @@ try {
   console.log('Popup request', await state(), await measure());
   assert.equal(await state(), 'fullscreen');
   assert.equal((await measure()).pageFullscreen, false);
+  const hint = page.locator('[data-chatreader-focus-notices]');
+  assert.ok(await hint.isVisible(), 'First use shows the exit hint');
   await page.keyboard.press('Escape');
   await waitForView(false, true);
+  assert.equal(await hint.count(), 0);
   console.log('Escape', await state(), await measure());
   assert.equal(await state(), startingState);
   assert.deepEqual(await owners(), {});
@@ -81,6 +84,7 @@ try {
   await foreground();
   await page.keyboard.press('Alt+Shift+F');
   await waitForView(true, false);
+  assert.equal(await hint.count(), 0);
   await update({ state: startingState });
   await waitForView(false, true);
   assert.deepEqual(await owners(), {});

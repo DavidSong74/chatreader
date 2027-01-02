@@ -3,6 +3,7 @@ import { resolveAppearance } from '@/settings/operations';
 import type { PlatformId, Settings } from '@/settings/schema';
 import { createFontSheet } from './bundled-fonts';
 import { createSelfCheck } from './self-check';
+import { createFocusNotices } from './focus-notices';
 import { createFullscreen } from './fullscreen';
 import { createSideOutline } from './side-outline';
 import { createOutline } from './outline';
@@ -36,10 +37,11 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
   const outline = createOutline(adapter, doc);
   const rail = createSideOutline(doc, adapter, outline);
   let fullscreenFocus = false;
-  const fullscreen = createFullscreen(doc, exitFocus);
+  let focused = false;
+  const notices = createFocusNotices(doc, () => focused);
+  const fullscreen = createFullscreen(doc, exitFocus, notices);
   const check = createSelfCheck(adapter, doc, notify);
   const focus = new CSSStyleSheet();
-  let focused = false;
   const conversation = [...adapter.userBubble, ...adapter.assistantTurns].join(',');
   const chrome = [
     ...adapter.sidebar, ...adapter.focusChrome, 'main > header',
@@ -61,6 +63,7 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
 
   function exitFocus() {
     focused = false;
+    notices.hideExitHint();
     fullscreen.leave();
     attach();
     rail.refresh();
@@ -94,7 +97,10 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
       const look = resolveAppearance(settings, adapter.id);
       const styling = active && (look.typographyOn || look.colorsOn || look.layoutOn);
       fullscreenFocus = settings.fullscreenFocus;
-      if (!active) focused = false;
+      if (!active) {
+        focused = false;
+        notices.hideExitHint();
+      }
       if (!focused || !fullscreenFocus) fullscreen.leave();
       check.enable(styling);
       const css = settings.customCssOn ? `${settings.customCss}\n${platform.customCss}` : '';
@@ -118,6 +124,7 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
         if (wantsFullscreen) fullscreen.enter();
         attach();
         rail.refresh();
+        void notices.showExitHint();
       }
       return focused;
     },
@@ -139,6 +146,8 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
 
     dispose() {
       active = false;
+      focused = false;
+      notices.hideExitHint();
       check.enable(false);
       fullscreen.dispose();
       rail.setSide('off');

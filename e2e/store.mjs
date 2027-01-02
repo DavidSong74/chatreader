@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { launch } from './browser.mjs';
 import { promo } from './store-art.mjs';
 import { FIXTURES } from './fixtures/pages.mjs';
-import { showReadingSample } from './fixtures/reading.mjs';
+import { enterReadingFocus, showReadingSample } from './fixtures/reading.mjs';
 
 const out = (name) => fileURLToPath(new URL('../docs/store/' + name + '.png', import.meta.url));
 const size = { width: 1280, height: 800 };
@@ -50,7 +50,7 @@ try {
   await popup.setViewportSize(size);
   await popup.goto(`chrome-extension://${id}/popup.html`);
   await popup.getByText('1 answer on this page').waitFor();
-  await popup.getByRole('switch', { name: 'Fullscreen in focus mode' }).click();
+  await popup.getByRole('switch', { name: 'Fullscreen in focus mode', checked: true }).waitFor();
   await popup.mouse.move(0, 0);
   await popup.addStyleTag({ content: `
     html { background: #191919 url(data:image/png;base64,${backdrop.toString('base64')}) no-repeat; }
@@ -66,8 +66,7 @@ try {
   await chat.locator('main').evaluate((el) => { el.style.paddingTop = '92px'; });
   const paper = await read();
   await write({ ...paper, fullscreenFocus: false });
-  await chat.keyboard.press('Alt+Shift+F');
-  await chat.locator('.composer').waitFor({ state: 'hidden' });
+  await enterReadingFocus(chat);
   await rail.hover();
   await capture(chat, '02-outline', { x: 280, y: 0, ...size });
   await chat.mouse.move(0, 0);

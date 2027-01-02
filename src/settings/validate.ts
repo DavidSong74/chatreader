@@ -120,7 +120,9 @@ export function cleanSettings(input: unknown): Settings {
     customCssOn: bool(input.customCssOn, true),
     customCss: text(input.customCss),
     outlineSide: input.outlineSide === 'left' || input.outlineSide === 'off' ? input.outlineSide : base.outlineSide,
-    fullscreenFocus: bool(input.fullscreenFocus, base.fullscreenFocus),
+    // Stored settings from 1.0 and 1.1 predate fullscreen. Keep their windowed behavior.
+    fullscreenFocus: input.version === 1 && !('fullscreenFocus' in input)
+      ? false : bool(input.fullscreenFocus, base.fullscreenFocus),
     shortcuts: readShortcuts(keys),
   };
 }

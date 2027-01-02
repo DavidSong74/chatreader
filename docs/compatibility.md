@@ -53,6 +53,12 @@ The Windows path was exercised in a visible Chromium window on macOS with the pl
 
 On local fixtures for each of the three sites, Chromium loaded all 18 bundled font files with a page policy blocking web fonts. The browser reported using glyphs from packaged Charter when the system face was excluded. The preview, the font menu and removal of the font sheet on disable were also tested.
 
+## Version 1.2.4
+
+In a fresh Chromium profile, the packaged extension started with focus mode off and its fullscreen preference on. Two profiles upgraded in place from the 1.2.3 ZIP retained all their saved settings, including one fullscreen opt-in and one opt-out. Local chat tests covered the four-second Esc hint, the fallback fullscreen button, and keeping the hint dismissed across tabs and restarts.
+
+On macOS, browser controls disappeared during focus and returned after Esc in both Comet and Chromium. The Chromium test used the Windows path with an emulated Win32 platform. Native Windows Chrome and live signed-in conversations remain unverified.
+
 ### Checking a signed-in conversation
 
 After building and installing Playwright Chromium, run one command per site in a terminal.

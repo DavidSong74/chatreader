@@ -53,8 +53,14 @@ async function change(edit) {
   await settled();
 }
 const setLook = (patch) => change((s) => ({ ...s, appearance: { ...s.appearance, ...patch } }));
+const notices = '[data-chatreader-focus-notices]';
 
 await serve(session);
+const initialOptions = await session.context.newPage();
+await initialOptions.goto(`chrome-extension://${session.id}/options.html#layout`);
+t.check('new profile: fullscreen preference starts on without writing settings',
+  await initialOptions.getByRole('switch', { name: 'Fullscreen in focus mode' }).isChecked() && !(await session.read()));
+await initialOptions.close();
 await session.write({ enabled: false });
 const pages = await Promise.all(FIXTURES.map(async (f) => {
   const page = await session.context.newPage();
@@ -123,6 +129,31 @@ for (const entry of pages) {
   entry.send = (message) => worker.evaluate(([tab, request]) => chrome.tabs.sendMessage(tab, request), [id, message]);
   entry.badge = () => worker.evaluate((tabId) => chrome.action.getBadgeText({ tabId }), id);
 }
+const railPage = pages[0].page;
+await railPage.bringToFront();
+const cdp = await session.context.newCDPSession(railPage);
+const fullscreen = () => railPage.evaluate(() => document.fullscreenElement === document.documentElement);
+const focusStatus = async () => (await pages[0].send('chatreader:status')).focused;
+t.check('new profile: focus stays off until requested', !(await focusStatus()) && !(await fullscreen()) &&
+  await railPage.locator('.composer').isVisible() && !(await railPage.locator(notices).count()));
+await change((s) => ({ ...s, shortcuts: { focus: 'Alt+Shift+KeyF' } }));
+await railPage.keyboard.press('Alt+Shift+F');
+const hint = railPage.locator(notices);
+await hint.waitFor({ timeout: 3000 });
+const tree = await cdp.send('Accessibility.getFullAXTree');
+const hintText = tree.nodes.filter((node) => node.role.value === 'StaticText').map((node) => node.name.value.trim()).join(' ');
+t.check('first focus: opens fullscreen and explains Escape without intercepting clicks', await fullscreen() &&
+  hintText.includes('Press Esc to exit focus mode') && await hint.evaluate((el) => getComputedStyle(el).pointerEvents === 'none'));
+await railPage.waitForTimeout(250); // Capture the hint at full opacity.
+await railPage.screenshot({ path: artifacts + 'first-focus.png' });
+await hint.waitFor({ state: 'detached', timeout: 6000 });
+t.check('first focus: hint expires while reading continues', await focusStatus() && await fullscreen());
+await railPage.keyboard.press('Escape');
+await settled();
+t.check('first focus: Escape restores normal reading', !(await focusStatus()) && !(await fullscreen()));
+
+// A saved opt-out must take effect on every site, even with fullscreen now the default.
+await change((s) => ({ ...s, fullscreenFocus: false, shortcuts: {} }));
 await all(async (f, page, { send }) => {
   await page.evaluate(([prose, widget]) => {
     document.querySelector('main').insertAdjacentHTML('afterbegin', '<header>Chat header</header>');
@@ -149,6 +180,8 @@ await all(async (f, page, { send }) => {
   });
   await settled();
   t.check(f.id + ': history updates within a chat keep focus', (await send('chatreader:status')).focused);
+  t.check(f.id + ': saved windowed focus keeps the hint dismissed',
+    !(await page.locator(notices).count()) && !(await page.evaluate(() => !!document.fullscreenElement)));
   await page.evaluate(() => history.pushState({}, '', '/focus-exit'));
   await settled();
   t.check(f.id + ': navigating exits focus', await page.locator('.composer').isVisible());
@@ -158,10 +191,8 @@ t.check('outline text is never saved', !JSON.stringify(await session.read()).inc
 
 // A closed shadow tree keeps the labels out of page scripts. Use Chromium's
 // accessibility tree to find the same buttons a keyboard or screen reader sees.
-const railPage = pages[0].page;
 await railPage.bringToFront();
 const rail = railPage.locator('[data-chatreader-outline]');
-const cdp = await session.context.newCDPSession(railPage);
 // Load every packaged file on each origin. Use the browser's actual glyph
 // source to check the default in the absence of the installed Charter face.
 await all(async (f, page) => {
@@ -244,7 +275,6 @@ await change((s) => ({ ...s, outlineSide: 'off' }));
 t.check('side outline: popup only leaves no rail', (await rail.count()) === 0 && (await pages[0].send('chatreader:outline')).length === 9);
 await change((s) => ({ ...s, outlineSide: 'right', fullscreenFocus: true, shortcuts: { focus: 'Alt+Shift+KeyF' } }));
 await railPage.bringToFront();
-const fullscreen = () => railPage.evaluate(() => document.fullscreenElement === document.documentElement);
 await railPage.keyboard.press('Alt+Shift+F');
 await settled();
 t.check('fullscreen: focus shortcut requests page fullscreen', await fullscreen() && !(await railPage.locator('.composer').isVisible()));
@@ -265,6 +295,8 @@ await railPage.keyboard.press('Alt+Shift+F');
 await settled();
 t.check('fullscreen: existing fullscreen belongs to the site', await fullscreen());
 await railPage.evaluate(() => document.exitFullscreen());
+// Simulate a first activation through the popup with no transferable gesture.
+await session.context.serviceWorkers()[0].evaluate(() => chrome.storage.local.remove('focusHintSeen'));
 await railPage.reload();
 await settled();
 await pages[0].send('chatreader:focus');
@@ -276,8 +308,10 @@ if (!(await fullscreen())) {
   await settled();
 }
 t.check('fullscreen: direct or fallback entry works', await fullscreen());
+t.check('fullscreen: the exit tip remains after entry', await hint.isVisible());
 await change((s) => ({ ...s, enabled: false, shortcuts: {}, fullscreenFocus: false }));
-t.check('fullscreen: disabling restores page and removes rail', !(await fullscreen()) && (await rail.count()) === 0);
+t.check('fullscreen: disabling restores page and removes rail and hint',
+  !(await fullscreen()) && (await rail.count()) === 0 && (await hint.count()) === 0);
 t.check('fonts: disabling removes bundled faces', await railPage.evaluate(() => document.fonts.size === 0));
 await change((s) => ({ ...s, enabled: true }));
 await cdp.detach();
@@ -473,6 +507,7 @@ await options.goto(`chrome-extension://${session.id}/options.html`);
 await options.setViewportSize({ width: 1440, height: 900 });
 await options.getByRole('button', { name: 'Use Medium Dark' }).click();
 await options.getByRole('button', { name: 'Layout' }).click();
+t.check('restart: the saved fullscreen opt-out survives', !(await options.getByRole('switch', { name: 'Fullscreen in focus mode' }).isChecked()));
 await options.getByRole('combobox', { name: 'Side outline' }).selectOption('left');
 await options.getByRole('switch', { name: 'Fullscreen in focus mode' }).click();
 await settled();
@@ -638,6 +673,8 @@ await settled();
 await popup.getByRole('button', { name: 'Focus mode' }).click();
 await popup.getByRole('button', { name: 'Exit focus' }).waitFor();
 t.check('popup: toggles focus in the right tab', !(await reopened.locator('.composer').isVisible()));
+await settled();
+t.check('popup: restart and theme changes do not replay the exit hint', !(await reopened.locator(notices).count()));
 await popup.getByRole('button', { name: 'Exit focus' }).click();
 await popup.getByRole('button', { name: 'Outline' }).click();
 await popup.getByRole('button', { name: 'Steps' }).waitFor();

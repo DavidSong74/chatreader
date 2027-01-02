@@ -23,7 +23,7 @@ try {
   await page.locator('[data-chatreader-outline]').waitFor({ timeout: 8000 });
   const worker = context.serviceWorkers().find((w) => w.url().endsWith('/background.js'));
   assert.equal(await worker.evaluate(() => chrome.runtime.getManifest().name), 'chatreader');
-  await worker.evaluate(() => chrome.storage.local.set({ settings: { fullscreenFocus: true, shortcuts: { focus: 'Ctrl+KeyF' } } }));
+  await worker.evaluate(() => chrome.storage.local.set({ settings: { shortcuts: { focus: 'Ctrl+KeyF' } } }));
   // Let first-run windows finish opening before focusing the test window.
   await page.waitForTimeout(6000);
   await page.bringToFront();

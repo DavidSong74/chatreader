@@ -17,6 +17,8 @@ First install
 Reading
 Open a conversation in ChatGPT, Gemini or Claude and click chatreader.
 The Font menu lists bundled fonts first. They're available offline.
-To hide the browser controls, turn on Fullscreen in focus mode and click
-Focus mode. Press Esc to return. If Chrome on Windows still shows tabs,
+Click Focus mode to start reading. Press Esc to return. On a new install,
+focus mode also asks Chrome to hide tabs and the address bar. Turn off
+Fullscreen in focus mode to keep them visible. Updates keep your saved
+preference. If Chrome on Windows still shows tabs with fullscreen on,
 press F11 to toggle Chrome's own fullscreen mode.

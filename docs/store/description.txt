@@ -9,7 +9,7 @@ Find your place
 Hover over the small marks beside a conversation to see your questions and the headings in each answer. Click a section to jump to it. Put the outline on the left or right, or keep it in the toolbar popup.
 
 Read without distractions
-Focus mode hides the sidebar, header and message box while you read. Turn on optional fullscreen to ask Chrome to hide the tabs and address bar too. Press Esc to return to the conversation.
+Choose Focus mode to hide the sidebar, header and message box while you read. By default, it also asks Chrome to hide tabs and the address bar. Turn off Fullscreen in focus mode to keep them visible. Press Esc to bring the controls back.
 
 Keep your own settings
 Adjust text size, line height, paragraph spacing, colors and column width with a live preview. Give headings, tables and code their own styles. Save a theme, use different settings on each site, or export a backup. You can also set keyboard shortcuts and add custom CSS.

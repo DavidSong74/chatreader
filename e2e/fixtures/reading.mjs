@@ -1,3 +1,12 @@
+// Capture the reading view after the one-time Esc tip has faded.
+export async function enterReadingFocus(chat) {
+  await chat.keyboard.press('Alt+Shift+F');
+  await chat.locator('.composer').waitFor({ state: 'hidden' });
+  const notice = chat.locator('[data-chatreader-focus-notices]');
+  await notice.waitFor();
+  await notice.waitFor({ state: 'detached', timeout: 6500 });
+}
+
 export async function showReadingSample(chat) {
   // Keep the fixture's message structure. Replace its stress-test content and
   // placeholder bubble styling without touching the extension's styles.

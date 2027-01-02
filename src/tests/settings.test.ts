@@ -52,13 +52,24 @@ describe('validation', () => {
     for (const good of ['"Source Serif 4", serif', 'oklch(0.7 0.1 200 / 50%)', "'Iowan Old Style'"]) expect(isSafeCssValue(good), good).toBe(true);
   });
 
-  it('migrates reading tools, validates imports and preserves preferences across themes', () => {
+  it('enables fullscreen by default, preserving saved and legacy windowed preferences', () => {
+    expect(createDefaults().fullscreenFocus).toBe(true);
+    expect(cleanSettings(undefined).fullscreenFocus).toBe(true);
     expect(cleanSettings({ version: 1 })).toMatchObject({ outlineSide: 'right', fullscreenFocus: false });
     expect(cleanSettings({ outlineSide: 'invalid', fullscreenFocus: 'yes' })).toEqual(createDefaults());
+    for (const fullscreenFocus of [false, true]) {
+      const prior = { ...createDefaults(), fullscreenFocus };
+      expect(cleanSettings(prior)).toEqual(prior);
+      const backup = ops.exportSettings(ops.applyPreset(prior, 'all', 'paper'));
+      expect(ops.importJson(createDefaults(), backup).settings.fullscreenFocus).toBe(fullscreenFocus);
+    }
+  });
+
+  it('preserves the side outline across themes and backups', () => {
     for (const outlineSide of ['left', 'off'] as const) {
-      const s = { ...createDefaults(), outlineSide, fullscreenFocus: true };
+      const s = { ...createDefaults(), outlineSide };
       const saved = ops.exportSettings(ops.applyPreset(s, 'all', 'paper'));
-      expect(ops.importJson(createDefaults(), saved).settings).toMatchObject({ outlineSide, fullscreenFocus: true });
+      expect(ops.importJson(createDefaults(), saved).settings.outlineSide).toBe(outlineSide);
     }
   });
 
@@ -147,7 +158,7 @@ describe('sites', () => {
     const saved = ops.saveAsPreset(edited, 'all', 'Wide');
     const s = {
       ...ops.setShortcut(ops.applyPreset(saved, 'claude', 'paper'), 'focus', 'Alt+KeyF'),
-      fullscreenFocus: true, customCss: 'p {}',
+      fullscreenFocus: false, customCss: 'p {}',
     };
     expect(ops.resetAppearance(s, 'all')).toEqual({ ...s, activePresetId: start.activePresetId, appearance: start.appearance });
   });
@@ -206,7 +217,9 @@ describe('backup', () => {
     delete v1.settings.outlineSide;
     delete v1.settings.fullscreenFocus;
     v1.settings.shortcuts = { panel: 'F8', toggle: null };
-    expect(ops.importJson(start, JSON.stringify(v1)).settings).toEqual(ops.setShortcut(mine, 'panel', 'F8'));
+    expect(ops.importJson(start, JSON.stringify(v1)).settings).toEqual({
+      ...ops.setShortcut(mine, 'panel', 'F8'), fullscreenFocus: false,
+    });
   });
 
   it('explains what is wrong with a bad file', () => {
