@@ -1,3 +1,4 @@
+import { readingFont } from './bundled-fonts';
 import { schemeOf } from '@/settings/color';
 import type { Appearance } from '@/settings/schema';
 
@@ -7,14 +8,14 @@ const n = (value: number, unit = '') => `${Number(value.toFixed(4))}${unit}`;
 export function designTokens(a: Appearance): Record<string, string> {
   const px = (v: number) => n(v, 'px');
   return {
-    '--cr-body-font': a.bodyFont,
+    '--cr-body-font': readingFont(a.bodyFont),
     '--cr-body-size': px(a.bodySize),
     '--cr-body-weight': n(a.bodyWeight),
     '--cr-line-height': n(a.lineHeight),
     '--cr-tracking': n(a.letterSpacing, 'em'),
     '--cr-gap': px(a.bodySize * a.paragraphSpacing),
     '--cr-list-gap': px(a.bodySize * a.listSpacing),
-    '--cr-heading-font': a.headingFont,
+    '--cr-heading-font': readingFont(a.headingFont),
     '--cr-heading-weight': n(a.headingWeight),
     '--cr-heading-line-height': n(a.headingLineHeight),
     '--cr-heading-tracking': n(a.headingLetterSpacing, 'em'),
@@ -24,10 +25,10 @@ export function designTokens(a: Appearance): Record<string, string> {
     '--cr-h4': px(a.h4Size),
     '--cr-heading-before': n(a.headingBefore),
     '--cr-heading-after': px(a.bodySize * a.headingAfter),
-    '--cr-table-font': a.tableFont,
+    '--cr-table-font': readingFont(a.tableFont),
     '--cr-table-size': px(a.tableSize),
     '--cr-table-line-height': n(a.tableLineHeight),
-    '--cr-code-font': a.codeFont,
+    '--cr-code-font': readingFont(a.codeFont),
     '--cr-code-size': px(a.codeSize),
     '--cr-code-line-height': n(a.codeLineHeight),
     '--cr-inline-code-size': n(a.inlineCodeSize, 'em'),

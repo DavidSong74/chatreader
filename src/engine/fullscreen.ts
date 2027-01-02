@@ -1,6 +1,7 @@
 /** Only exit fullscreen that this focus session requested. Leave site media alone. */
 export function createFullscreen(doc: Document, onExit: () => void) {
-  let session: string | null = null;
+  const windows = navigator.platform.startsWith('Win');
+  let pageToken: string | null = null;
   let windowToken: string | null = null;
   let checkTimer = 0;
   let prompt: HTMLElement | null = null;
@@ -14,7 +15,7 @@ export function createFullscreen(doc: Document, onExit: () => void) {
 
   // A popup may not transfer its user gesture to the page. Offer one direct
   // click without intercepting any click meant for the conversation.
-  function offerClick() {
+  function offerClick(manual = false) {
     dismiss();
     prompt = doc.createElement('div');
     const root = prompt.attachShadow({ mode: 'closed' });
@@ -28,28 +29,27 @@ export function createFullscreen(doc: Document, onExit: () => void) {
     `);
     root.adoptedStyleSheets = [sheet];
     const button = doc.createElement('button');
-    button.textContent = 'Enter fullscreen';
-    button.onclick = () => { dismiss(); enter(false); };
+    button.textContent = manual ? 'Press F11 to hide the tabs and address bar' : 'Enter fullscreen';
+    button.onclick = () => { dismiss(); if (!manual) enterPage(false); };
     root.append(button);
     doc.body.append(prompt);
     timer = window.setTimeout(dismiss, 10000);
   }
 
-  function requestWindow(token: string, enter: boolean) {
-    if (chrome.runtime?.id) void chrome.runtime.sendMessage({
-      type: 'chatreader:window', enter, token, viewportHeight: window.innerHeight,
-    }).catch(() => {});
+  async function requestWindow(token: string, enter: boolean, viewportHeight: number | null = null) {
+    if (!chrome.runtime?.id) return false;
+    return chrome.runtime.sendMessage({ type: 'chatreader:window', enter, token, viewportHeight }).catch(() => false);
   }
 
   function releaseWindow() {
     clearTimeout(checkTimer);
-    if (windowToken) requestWindow(windowToken, false);
+    if (windowToken) void requestWindow(windowToken, false);
     windowToken = null;
   }
 
   function changed() {
-    if (session && !doc.fullscreenElement) {
-      session = null;
+    if (pageToken && !doc.fullscreenElement) {
+      pageToken = null;
       onExit();
     }
   }
@@ -59,33 +59,59 @@ export function createFullscreen(doc: Document, onExit: () => void) {
   function leave() {
     dismiss();
     releaseWindow();
-    if (!session) return;
-    session = null;
+    if (!pageToken) return;
+    pageToken = null;
     if (doc.fullscreenElement === doc.documentElement) void doc.exitFullscreen().catch(() => {});
   }
 
-  function enter(retry = true) {
-    if (session || doc.fullscreenElement || !doc.fullscreenEnabled) return;
-    const request = session = crypto.randomUUID();
+  function enterPage(retry: boolean) {
+    if (pageToken || doc.fullscreenElement || !doc.fullscreenEnabled) return;
+    const request = pageToken = crypto.randomUUID();
     void doc.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => {
-      if (!session && doc.fullscreenElement === doc.documentElement) return doc.exitFullscreen();
-      if (session !== request) return;
+      if (!pageToken && doc.fullscreenElement === doc.documentElement) return doc.exitFullscreen();
+      if (pageToken !== request) return;
       // Comet can report document fullscreen while its tabs and toolbar still
       // occupy the top of the window. Let the native transition settle first.
       checkTimer = window.setTimeout(() => {
-        if (session !== request || doc.hidden || doc.fullscreenElement !== doc.documentElement) return;
+        if (pageToken !== request || doc.hidden || doc.fullscreenElement !== doc.documentElement) return;
         windowToken = request;
-        requestWindow(request, true);
+        void requestWindow(request, true, window.innerHeight);
       }, 750);
     }).catch(() => {
-      if (session !== request) return;
-      session = null;
+      if (pageToken !== request) return;
+      pageToken = null;
       if (retry) offerClick();
+      else if (windows) offerClick(true);
     });
+  }
+
+  function enter() {
+    if (windowToken || pageToken || doc.fullscreenElement) return;
+    dismiss();
+    if (!windows) return enterPage(true);
+    // Ask Chrome to hide its own UI. The page may not receive the popup's
+    // user gesture, and document fullscreen can leave the tab strip visible.
+    const token = windowToken = crypto.randomUUID();
+    async function attempt(retry: boolean) {
+      const accepted = await requestWindow(token, true);
+      if (windowToken !== token || accepted) return;
+      // While the popup is closing the browser window can be unfocused.
+      if (retry) checkTimer = window.setTimeout(() => void attempt(false), 180);
+      else {
+        windowToken = null;
+        if (!doc.hidden) offerClick(!doc.fullscreenEnabled);
+      }
+    }
+    void attempt(true);
   }
 
   return {
     enter, leave,
+    windowExited(token: string) {
+      if (windowToken !== token) return;
+      windowToken = null;
+      onExit();
+    },
     dispose() {
       doc.removeEventListener('fullscreenchange', changed);
       window.removeEventListener('pagehide', onExit);

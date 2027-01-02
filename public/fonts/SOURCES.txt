@@ -1,0 +1,24 @@
+Local typefaces for chatreader
+
+Unmodified WOFF2 files from the following packages. Each family includes its license. Fontsource files use the Latin subset. See charter-NOTICE.txt for the Bitstream Charter font license.
+
+charter   charter-webfont@4.1.0
+https://www.npmjs.com/package/charter-webfont/v/4.1.0
+
+atkinson-hyperlegible   @fontsource/atkinson-hyperlegible@6.0.1
+https://www.npmjs.com/package/@fontsource/atkinson-hyperlegible/v/6.0.1
+
+inter   @fontsource-variable/inter@6.0.3
+https://www.npmjs.com/package/@fontsource-variable/inter/v/6.0.3
+
+jetbrains-mono   @fontsource-variable/jetbrains-mono@6.0.3
+https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono/v/6.0.3
+
+literata   @fontsource-variable/literata@6.0.4
+https://www.npmjs.com/package/@fontsource-variable/literata/v/6.0.4
+
+merriweather   @fontsource-variable/merriweather@6.0.3
+https://www.npmjs.com/package/@fontsource-variable/merriweather/v/6.0.3
+
+source-serif-4   @fontsource-variable/source-serif-4@6.0.3
+https://www.npmjs.com/package/@fontsource-variable/source-serif-4/v/6.0.3

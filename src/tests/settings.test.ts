@@ -142,6 +142,30 @@ describe('sites', () => {
     expect(ops.clearOverrides(s, 'gemini')).toEqual(start);
   });
 
+  it('resets the shared reading appearance without touching saved themes, tools or site settings', () => {
+    const edited = ops.setValues(start, 'all', { bodySize: 29, readingWidth: 860 });
+    const saved = ops.saveAsPreset(edited, 'all', 'Wide');
+    const s = {
+      ...ops.setShortcut(ops.applyPreset(saved, 'claude', 'paper'), 'focus', 'Alt+KeyF'),
+      fullscreenFocus: true, customCss: 'p {}',
+    };
+    expect(ops.resetAppearance(s, 'all')).toEqual({ ...s, activePresetId: start.activePresetId, appearance: start.appearance });
+  });
+
+  it('resets just the current site when the shared theme differs', () => {
+    const shared = ops.applyPreset(start, 'all', 'paper');
+    for (const s of [ops.setValues(shared, 'claude', { bodySize: 31 }), ops.applyPreset(shared, 'claude', 'native')]) {
+      const reset = ops.resetAppearance(s, 'claude');
+      expect(ops.resolveAppearance(reset, 'claude')).toEqual(mediumDark);
+      expect(ops.clearOverrides(reset, 'claude')).toEqual(shared);
+    }
+  });
+
+  it('resumes following shared defaults after resetting a single-site adjustment', () => {
+    const s = ops.setValues(start, 'chatgpt', { readingWidth: 800 });
+    expect(ops.resetAppearance(s, 'chatgpt')).toEqual(start);
+  });
+
   it('restores native everywhere, custom CSS included', () => {
     let s = ops.setValues(ops.applyPreset(start, 'gemini', 'paper'), 'claude', { bodySize: 30 });
     s = ops.restoreNative({ ...s, customCss: 'p{}' });

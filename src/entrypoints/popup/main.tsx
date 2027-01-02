@@ -6,9 +6,10 @@ import { FieldRow } from '@/components/FieldRow';
 import { Toggle } from '@/components/Toggle';
 import { useSettings } from '@/components/useSettings';
 import type { Status } from '@/engine/lifecycle';
-import { NATIVE_PRESET_ID } from '@/settings/presets';
+import { DEFAULT_PRESET_ID } from '@/settings/presets';
 import {
-  allPresets, applyPreset, applyShortcut, availableShortcuts, clearOverrides, isEdited, patchPlatform, presetIdFor, scopeForEdit,
+  allPresets, applyPreset, applyShortcut, availableShortcuts, clearOverrides, isEdited, patchPlatform, presetIdFor,
+  resetAppearance, scopeForEdit,
 } from '@/settings/operations';
 import type { AppearanceKey, Settings } from '@/settings/schema';
 import { listenForShortcuts } from '@/settings/shortcuts';
@@ -43,8 +44,11 @@ function Popup() {
   const [status, setStatus] = useStatus(settings);
   const [outline, setOutline] = useState(false);
   async function focus() {
-    if (!status) return;
-    const focused = await chrome.tabs.sendMessage(status.tabId, 'chatreader:focus').catch(() => null);
+    if (!status || !settings) return;
+    // Include the current switch in case its storage event is still in flight.
+    const focused = await chrome.tabs.sendMessage(status.tabId, {
+      type: 'chatreader:focus', fullscreen: settings.fullscreenFocus,
+    }).catch(() => null);
     setStatus(focused === null ? null : { ...status, focused });
     if (focused && settings?.fullscreenFocus) window.close();
   }
@@ -66,11 +70,14 @@ function Popup() {
   }
   const themeScope = scopeForEdit(settings, site);
   const hasOwn = own && (own.presetId || Object.keys(own.overrides).length > 0);
+  const scope = site && hasOwn ? site : 'all';
+  const themeId = presetIdFor(settings, scope);
+  const edited = isEdited(settings, scope);
 
   return (
     <main className="pop">
       <header>
-        <h1>chatreader</h1>
+        <h1 className="brand">chatreader</h1>
         <Toggle label="Turn chatreader on or off" checked={settings.enabled} onChange={(enabled) => update((s) => ({ ...s, enabled }))} />
       </header>
 
@@ -106,7 +113,7 @@ function Popup() {
         )}
         {status && (
           <div className="row fullscreen-option">
-            <span>Fullscreen in focus mode</span>
+            <div className="row-label"><span>Fullscreen in focus mode</span><small>Hide browser tabs and the address bar</small></div>
             <Toggle label="Fullscreen in focus mode" checked={settings.fullscreenFocus} onChange={(fullscreenFocus) => {
               update((s) => ({ ...s, fullscreenFocus }));
               if (fullscreenFocus && status.focused) {
@@ -116,8 +123,8 @@ function Popup() {
           </div>
         )}
         <div className="row">
-          <div className="row-label"><span>Theme</span>{isEdited(settings, themeScope) && <small>Edited</small>}</div>
-          <select aria-label="Theme" value={presetIdFor(settings, themeScope)} onChange={(e) => update((s) => applyPreset(s, themeScope, e.target.value))}>
+          <div className="row-label"><span>Theme</span>{edited && <small>Edited</small>}</div>
+          <select aria-label="Theme" value={themeId} onChange={(e) => update((s) => applyPreset(s, themeScope, e.target.value))}>
             {allPresets(settings).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
@@ -132,8 +139,21 @@ function Popup() {
       </fieldset>
 
       <footer>
-        <button type="button" onClick={() => update((s) => applyPreset(s, themeScope, NATIVE_PRESET_ID))}>Native look</button>
-        <button type="button" className="primary" onClick={() => { void chrome.runtime.openOptionsPage(); window.close(); }}>All settings</button>
+        <button type="button" disabled={themeId === DEFAULT_PRESET_ID && !edited}
+          title={scope === 'all' ? 'Restore the shared Medium Dark defaults' : `Restore Medium Dark for ${status!.label} only`}
+          onClick={() => update((s) => resetAppearance(s, scope))}>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 4v6h6M3.3 10a9 9 0 1 1 1.8 7.8" />
+          </svg>
+          Reset to default
+        </button>
+        <button type="button" className="primary" aria-label="Settings" title="Settings"
+          onClick={() => { void chrome.runtime.openOptionsPage(); window.close(); }}>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M10.5 2h3l.5 2.3a8 8 0 0 1 2 .83l2-1.27L20.14 6l-1.27 2a8 8 0 0 1 .83 2l2.3.5v3l-2.3.5a8 8 0 0 1-.83 2l1.27 2L18 20.14l-2-1.27a8 8 0 0 1-2 .83l-.5 2.3h-3l-.5-2.3a8 8 0 0 1-2-.83l-2 1.27L3.86 18l1.27-2a8 8 0 0 1-.83-2L2 13.5v-3l2.3-.5a8 8 0 0 1 .83-2L3.86 6 6 3.86l2 1.27a8 8 0 0 1 2-.83Z" />
+            <circle cx="12" cy="12" r="3.4" />
+          </svg>
+        </button>
       </footer>
     </main>
   );

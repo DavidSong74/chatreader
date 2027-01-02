@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { bundledNames, readingFont } from '@/engine/bundled-fonts';
 import { FONT_GROUPS, isInstalled, toStack, type FontGroup } from '@/settings/fonts';
 import type { FontField } from '@/settings/schema';
 import { isFont } from '@/settings/validate';
@@ -14,11 +15,17 @@ interface Props { field: FontField; label: string; value: string; onChange: (v: 
 
 export function FontSelector({ field, label, value, onChange }: Props) {
   const groups = ORDER[field.role];
-  const listed = groups.some((g) => FONT_GROUPS[g].some((f) => f.stack === value));
+  const fonts = groups.flatMap((g) => FONT_GROUPS[g]);
+  const included = fonts.filter((f) => bundledNames.includes(f.name));
+  const selected = fonts.find((f) => f.stack === value);
+  const fallback = selected && !bundledNames.includes(selected.name) && !isInstalled(selected.name);
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  const custom = typing || !listed;
+  useEffect(() => {
+    setDraft(value);
+    setTyping(false);
+  }, [value]);
+  const custom = typing || !selected;
 
   const commit = () => {
     const stack = toStack(draft, field.role);
@@ -29,19 +36,27 @@ export function FontSelector({ field, label, value, onChange }: Props) {
   return (
     <div className="font">
       <select
-        aria-label={label} value={custom ? OTHER : value} style={{ fontFamily: value }}
+        aria-label={label} value={custom ? OTHER : value} style={{ fontFamily: readingFont(value) }}
         onChange={(e) => {
           setTyping(e.target.value === OTHER);
           if (e.target.value !== OTHER) onChange(e.target.value);
         }}
       >
-        {groups.map((g) => (
-          <optgroup key={g} label={g}>
-            {FONT_GROUPS[g].map((f) => (
-              <option key={f.stack} value={f.stack}>{f.name}{isInstalled(f.name) ? '' : ' (not installed)'}</option>
-            ))}
-          </optgroup>
-        ))}
+        <optgroup label="Included with chatreader">
+          {included.map((f) => <option key={f.stack} value={f.stack}>{f.name}</option>)}
+        </optgroup>
+        {fallback && <option value={value}>
+          {selected.name === 'Iowan Old Style' ? 'Source Serif 4 (Paper)' : selected.name + ' (fallback)'}
+        </option>}
+        {groups.map((g) => {
+          const local = FONT_GROUPS[g].filter((f) =>
+            !bundledNames.includes(f.name) && isInstalled(f.name));
+          return local.length > 0 && (
+            <optgroup key={g} label={g + ' on this device'}>
+              {local.map((f) => <option key={f.stack} value={f.stack}>{f.name}</option>)}
+            </optgroup>
+          );
+        })}
         <option value={OTHER}>Type a font name…</option>
       </select>
       {custom && (

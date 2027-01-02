@@ -8,15 +8,17 @@ export default defineBackground(() => {
   // Serialize read-modify-write so rapid presses don't overwrite one another.
   let edits = Promise.resolve();
   const focus = createWindowFocus();
-  chrome.runtime.onMessage.addListener((message, sender) => {
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
     const tabId = sender.tab?.id;
     if (tabId === undefined || !sender.url || sender.frameId !== 0) return;
     const site = adapterFor(new URL(sender.url).hostname);
     if (!site) return;
     if (message?.type === 'chatreader:window' && sender.tab && typeof message.token === 'string') {
-      if (message.enter) focus.enter(sender.tab.windowId, tabId, message.token, message.viewportHeight);
-      else focus.leave(sender.tab.windowId, tabId, message.token);
-      return;
+      const result = message.enter
+        ? focus.enter(sender.tab.windowId, tabId, message.token, message.viewportHeight)
+        : focus.leave(sender.tab.windowId, tabId, message.token);
+      void result.then(reply);
+      return true;
     }
     if (message?.type === 'chatreader:badge') {
       const text = message.warning ? '!' : '';

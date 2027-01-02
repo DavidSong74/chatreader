@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { ADAPTERS, adapterFor } from '@/adapters';
 import { chatgpt } from '@/adapters/chatgpt';
+import { readingFont } from '@/engine/bundled-fonts';
 import { buildStylesheet, expandCustomCss } from '@/engine/stylesheet';
 import { BUILT_IN_PRESETS, mediumDark } from '@/settings/presets';
 
 const native = BUILT_IN_PRESETS.find((p) => p.id === 'native')!.appearance;
+
+describe('offline fonts', () => {
+  it('preserves the first choice of existing presets and supplies a bundled fallback', () => {
+    expect(readingFont(mediumDark.bodyFont)).toBe('Charter, "chatreader Charter", Georgia, "Times New Roman", serif');
+    expect(readingFont('"Iowan Old Style", serif')).toBe('"Iowan Old Style", "chatreader Source Serif 4", serif');
+    expect(readingFont('"Inter", sans-serif')).toBe('"chatreader Inter", "Inter", sans-serif');
+  });
+
+  it('leaves custom families and commas inside quotes alone', () => {
+    for (const stack of ['"Charter, Custom", serif', 'Arial, Inter', 'ui-monospace, monospace']) {
+      expect(readingFont(stack)).toBe(stack);
+    }
+  });
+});
 
 describe('adapters', () => {
   it('match the supported hosts and nothing else', () => {

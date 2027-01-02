@@ -1,3 +1,4 @@
+import { readingFont } from '@/engine/bundled-fonts';
 import { useState } from 'react';
 import {
   allPresets, applyPreset, deletePreset, duplicatePreset, exportPreset, findPreset, isEdited, presetIdFor,
@@ -64,10 +65,10 @@ function ThemeCard({ preset, active, edited, scope, update }: CardProps) {
     <article className="theme" data-active={active || undefined}>
       <button type="button" className="sample" aria-pressed={active} aria-label={`Use ${preset.name}`} onClick={() => update((s) => applyPreset(s, scope, preset.id))}
         style={native || !a.colorsOn ? undefined : { background: a.background, color: a.text }}>
-        <b style={a.typographyOn ? { fontFamily: a.headingFont, fontWeight: a.headingWeight, color: a.colorsOn ? a.heading : undefined } : undefined}>
+        <b style={a.typographyOn ? { fontFamily: readingFont(a.headingFont), fontWeight: a.headingWeight, color: a.colorsOn ? a.heading : undefined } : undefined}>
           {native ? 'As shipped' : 'The measure of a line'}
         </b>
-        <span style={a.typographyOn ? { fontFamily: a.bodyFont } : undefined}>
+        <span style={a.typographyOn ? { fontFamily: readingFont(a.bodyFont) } : undefined}>
           {native ? 'No changes to the site.' : 'Your eye doesn’t glide across a page. It jumps, rests, and jumps again.'}
         </span>
       </button>

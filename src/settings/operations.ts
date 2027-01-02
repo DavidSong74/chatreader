@@ -1,6 +1,6 @@
 /** Pure transitions over Settings. The UI calls these; nothing here touches the browser. */
 import { SHORTCUT_IDS, type ShortcutId, type Shortcuts } from './shortcuts';
-import { BUILT_IN_PRESETS, NATIVE_PRESET_ID } from './presets';
+import { BUILT_IN_PRESETS, DEFAULT_PRESET_ID, NATIVE_PRESET_ID } from './presets';
 import {
   APPEARANCE_KEYS,
   type Appearance, type AppearanceKey, type PlatformId, type PlatformSettings, type Preset, type Settings,
@@ -65,6 +65,15 @@ export function applyPreset(s: Settings, scope: Scope, presetId: string): Settin
 }
 
 export const revertToPreset = (s: Settings, scope: Scope) => applyPreset(s, scope, presetIdFor(s, scope));
+
+export function resetAppearance(s: Settings, scope: Scope): Settings {
+  // Removing a single-site adjustment should let that site follow shared
+  // defaults again, without pinning every field to a separate theme.
+  if (scope !== 'all' && !s.platforms[scope].presetId && s.activePresetId === DEFAULT_PRESET_ID && !isEdited(s, 'all')) {
+    return clearOverrides(s, scope);
+  }
+  return applyPreset(s, scope, DEFAULT_PRESET_ID);
+}
 
 /** One click back to the site as shipped, on every site, custom CSS included. */
 export function restoreNative(s: Settings): Settings {

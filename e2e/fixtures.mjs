@@ -13,7 +13,9 @@ const outside = [];
 async function serve({ context }) {
   await context.route(/^https?:/, (route) => {
     const page = FIXTURES.find((f) => route.request().url() === f.url);
-    if (page) return route.fulfill({ contentType: 'text/html', body: page.html });
+    if (page) return route.fulfill({
+      contentType: 'text/html', body: page.html, headers: { 'Content-Security-Policy': "font-src 'none'" },
+    });
     if (!route.request().url().endsWith('/favicon.ico')) outside.push(route.request().url());
     return route.abort();
   });
@@ -56,6 +58,11 @@ await serve(session);
 await session.write({ enabled: false });
 const pages = await Promise.all(FIXTURES.map(async (f) => {
   const page = await session.context.newPage();
+  // These tests exercise document fullscreen. e2e/windows.mjs covers window fullscreen.
+  if (f === FIXTURES[0] && process.platform === 'win32') {
+    const cdp = await session.context.newCDPSession(page);
+    await cdp.send('Emulation.setUserAgentOverride', { userAgent: await page.evaluate(() => navigator.userAgent), platform: 'MacIntel' });
+  }
   await page.goto(f.url);
   return { f, page, before: await snapshot(page), html: await page.content() };
 }));
@@ -155,6 +162,30 @@ const railPage = pages[0].page;
 await railPage.bringToFront();
 const rail = railPage.locator('[data-chatreader-outline]');
 const cdp = await session.context.newCDPSession(railPage);
+// Load every packaged file on each origin. Use the browser's actual glyph
+// source to check the default in the absence of the installed Charter face.
+await all(async (f, page) => {
+  const loaded = await page.evaluate(async () => {
+    const faces = [...document.fonts].filter((face) => face.family.includes('chatreader '));
+    return (await Promise.allSettled(faces.map((face) => face.load()))).filter((r) => r.status === 'fulfilled').length;
+  });
+  t.check(f.id + ': 18 local faces load with web fonts blocked', loaded === 18, loaded);
+});
+const word = '[data-assistant-markdown-root] .xtext [data-d-streaming-word]';
+await railPage.locator(word).first().evaluate(async (e) => {
+  const stack = getComputedStyle(e).fontFamily.replace(/^Charter,/, 'NoLocalCharter,');
+  e.style.setProperty('font-family', stack, 'important');
+  void e.offsetHeight;
+  await document.fonts.ready;
+});
+await cdp.send('DOM.enable');
+await cdp.send('CSS.enable');
+const { root } = await cdp.send('DOM.getDocument');
+const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: word });
+const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+t.check('fonts: missing system Charter uses the bundled glyphs', fonts.some((f) =>
+  f.isCustomFont && f.familyName === 'Charter' && f.glyphCount > 0), JSON.stringify(fonts));
+await railPage.locator(word).first().evaluate((e) => e.removeAttribute('style'));
 async function accessibleButton(name) {
   const tree = await cdp.send('Accessibility.getFullAXTree');
   return tree.nodes.find((n) => n.role.value === 'button' && n.name.value === name);
@@ -247,6 +278,7 @@ if (!(await fullscreen())) {
 t.check('fullscreen: direct or fallback entry works', await fullscreen());
 await change((s) => ({ ...s, enabled: false, shortcuts: {}, fullscreenFocus: false }));
 t.check('fullscreen: disabling restores page and removes rail', !(await fullscreen()) && (await rail.count()) === 0);
+t.check('fonts: disabling removes bundled faces', await railPage.evaluate(() => document.fonts.size === 0));
 await change((s) => ({ ...s, enabled: true }));
 await cdp.detach();
 
@@ -449,6 +481,18 @@ await options.getByRole('combobox', { name: 'Side outline' }).selectOption('righ
 await options.getByRole('switch', { name: 'Fullscreen in focus mode' }).click();
 await options.getByRole('button', { name: 'Typography' }).click();
 const originalFont = (await session.read()).appearance.bodyFont;
+const fontMenu = options.getByRole('combobox', { name: 'Font', exact: true }).first();
+const included = fontMenu.locator('optgroup[label="Included with chatreader"] option');
+t.check('options: all seven bundled families are selectable', await included.count() === 7);
+await fontMenu.selectOption({ label: 'Literata' });
+const previewFont = await options.frameLocator('iframe').locator('.answer p').first().evaluate(async (e) => {
+  const doc = e.ownerDocument;
+  const faces = await doc.fonts.load('23px "chatreader Literata"');
+  return faces.length > 0 && getComputedStyle(e).fontFamily.includes('chatreader Literata');
+});
+t.check('options: live preview uses the packaged typeface', previewFont);
+await fontMenu.selectOption(originalFont);
+await settled();
 await options.getByRole('combobox', { name: 'Font', exact: true }).first().selectOption('__other');
 const font = options.getByRole('textbox', { name: 'Font, font name' }).first();
 for (const bad of ['Georgia, [', 'Georgia,,serif']) {
@@ -611,13 +655,40 @@ await popup.getByRole('slider', { name: 'Size' }).fill('27');
 await settled();
 s = await session.read();
 t.check('popup: size slider saves', s.appearance.bodySize === 27 || Object.values(s.platforms).some((p) => p.overrides.bodySize === 27));
-await popup.getByRole('button', { name: 'Native look' }).click();
+const reset = popup.getByRole('button', { name: 'Reset to default', exact: true });
+const theme = popup.getByRole('combobox', { name: 'Theme', exact: true });
+await reset.click();
 await settled();
-t.check('popup: one click to native', (await session.read()).activePresetId === 'native');
+t.check('popup: reset clears the local size and restores the live default', await reset.isDisabled() &&
+  (await look(reopened, '.answer p')).size === '23px' && (await session.read()).platforms.claude.overrides.bodySize === undefined);
+await theme.selectOption('paper');
+await popup.getByRole('slider', { name: 'Width' }).fill('800');
+const popupFont = popup.getByRole('combobox', { name: 'Font', exact: true });
+await popupFont.selectOption('__other');
+const typedFont = popup.getByRole('textbox', { name: 'Font, font name' });
+await typedFont.fill('Custom Font');
+await typedFont.press('Enter');
+await reset.click();
+await settled();
+const defaults = await session.read();
+t.check('popup: reset returns a custom font field to the Charter menu', await typedFont.count() === 0 &&
+  (await popupFont.locator('option:checked').innerText()) === 'Charter');
+t.check('popup: reset returns to Medium Dark and preserves shortcuts and saved themes',
+  defaults.activePresetId === 'medium-dark' && defaults.appearance.bodySize === 23 && defaults.appearance.readingWidth === 720 &&
+  defaults.shortcuts.focus === s.shortcuts.focus && JSON.stringify(defaults.customPresets) === JSON.stringify(s.customPresets));
+await theme.selectOption('native');
+await settled();
+t.check('popup: Native stays in the theme menu', (await session.read()).activePresetId === 'native');
 await popup.getByRole('button', { name: 'Focus mode' }).click();
 await popup.getByRole('button', { name: 'Exit focus' }).waitFor();
 await change((s) => ({ ...s, outlineSide: 'left' }));
 t.check('Native: focus survives unrelated preferences', !(await reopened.locator('.composer').isVisible()));
+await options.close();
+const opened = session.context.waitForEvent('page', { timeout: 5000 });
+await popup.getByRole('button', { name: 'Settings', exact: true }).click();
+const settingsPage = await opened;
+await settingsPage.getByRole('navigation', { name: 'Settings' }).waitFor({ timeout: 5000 });
+t.check('popup: gear opens extension settings', settingsPage.url().startsWith(`chrome-extension://${session.id}/options.html`));
 t.check('no errors in extension pages', errors.length === 0, errors.join(' / '));
 t.check('nothing was requested from the network', outside.length === 0, outside.join(' '));
 

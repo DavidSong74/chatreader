@@ -12,15 +12,15 @@ const SERIF = [
   { name: 'Charter', stack: mediumDark.bodyFont },
   { name: 'Iowan Old Style', stack: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", serif' },
   { name: 'New York', stack: 'ui-serif, "New York", Georgia, serif' },
-  ...['Georgia', 'Palatino', 'Athelas', 'Hoefler Text', 'Baskerville', 'Literata', 'Source Serif 4', 'Merriweather', 'Times New Roman'].map(serif),
+  ...['Georgia', 'Cambria', 'Constantia', 'Palatino', 'Palatino Linotype', 'Athelas', 'Hoefler Text', 'Baskerville', 'Literata', 'Source Serif 4', 'Merriweather', 'Times New Roman'].map(serif),
 ];
 const SANS = [
   { name: 'System sans', stack: mediumDark.headingFont },
-  ...['Avenir Next', 'Seravek', 'Optima', 'Helvetica Neue', 'Inter', 'Atkinson Hyperlegible', 'Verdana', 'OpenDyslexic'].map(sans),
+  ...['Segoe UI', 'Calibri', 'Arial', 'Avenir Next', 'Seravek', 'Optima', 'Helvetica Neue', 'Inter', 'Atkinson Hyperlegible', 'Verdana', 'OpenDyslexic'].map(sans),
 ];
 const MONO = [
   { name: 'System mono', stack: mediumDark.codeFont },
-  ...['SF Mono', 'Menlo', 'Monaco', 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'IBM Plex Mono', 'Courier New'].map(mono),
+  ...['Consolas', 'SF Mono', 'Menlo', 'Monaco', 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'IBM Plex Mono', 'Courier New'].map(mono),
 ];
 
 export const FONT_GROUPS = { Serif: SERIF, Sans: SANS, Mono: MONO } as const;

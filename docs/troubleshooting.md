@@ -8,9 +8,11 @@
 
 **An ! appears on the icon.** The page has answer-like blocks but no recognized prose after two checks. Reload the chat. If it persists on a finished answer, inspect the surrounding message and update the adapter. Empty chats and loading screens normally stay quiet. A missing warning does not prove that every element is styled correctly.
 
-**The side outline is missing.** Check All settings → Layout → Side outline. Select Left or Right, use a theme other than Native and open a chat with questions or headings. The toolbar popup still offers Outline when the side markers are off.
+**The side outline is missing.** Check Settings → Layout → Side outline. Select Left or Right, use a theme other than Native and open a chat with questions or headings. The toolbar popup still offers Outline when the side markers are off.
 
-**Tabs stay visible in focus mode.** Switch on **Fullscreen in focus mode** in the toolbar popup, then use your focus shortcut. Give the window a moment to expand. On Comet, the browser window can finish switching after the chat controls disappear. If an Enter fullscreen button appears on the chat, click it. Your browser may restrict fullscreen or keep its toolbar visible.
+**Tabs stay visible in focus mode.** On Windows, check that `chrome://extensions` shows chatreader 1.2.3 or newer. After an update, reload the extension and refresh the chat. Switch on **Fullscreen in focus mode**, then click **Focus mode**. If **Enter fullscreen** appears, click it in the chat. In Windows Chrome you can also press [F11](https://support.google.com/chrome/answer/157179?hl=en) to enter or exit fullscreen manually. On Comet, allow a moment for the browser window to expand.
+
+**A font is missing.** Extract the entire ZIP, including the `fonts` folder beside `manifest.json`. Reload chatreader and the chat tab. Select a font under **Included with chatreader**. Those fonts work offline. A font under **on this device** may be specific to that computer. If a saved theme displays “fallback”, choose a bundled font to get a consistent result.
 
 **Focus mode is hiding the message box.** Press Escape on the page or choose Exit focus in the popup. If the sidebar stays hidden, check Layout → Hide sidebar.
 

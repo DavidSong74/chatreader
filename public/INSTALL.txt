@@ -1,0 +1,22 @@
+chatreader for Chrome
+
+Extract the entire ZIP to a folder you can keep. Leave the fonts folder
+beside manifest.json. You don't need to install the fonts in Windows.
+
+Updating an existing copy
+1. Exit focus mode. Copy the extracted files into the same folder you
+   previously loaded into Chrome. Replace matching files.
+2. Open chrome://extensions and click Reload on the chatreader card.
+3. Refresh your open chat tabs. Keep just one copy of chatreader enabled.
+
+First install
+1. Open chrome://extensions and turn on Developer mode.
+2. Click Load unpacked and select the folder containing manifest.json.
+3. Refresh your chat tabs. Pin chatreader from Chrome's Extensions menu.
+
+Reading
+Open a conversation in ChatGPT, Gemini or Claude and click chatreader.
+The Font menu lists bundled fonts first. They're available offline.
+To hide the browser controls, turn on Fullscreen in focus mode and click
+Focus mode. Press Esc to return. If Chrome on Windows still shows tabs,
+press F11 to toggle Chrome's own fullscreen mode.

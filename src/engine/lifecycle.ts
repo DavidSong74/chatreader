@@ -1,6 +1,7 @@
 import type { Adapter, Scheme } from '@/adapters/types';
 import { resolveAppearance } from '@/settings/operations';
 import type { PlatformId, Settings } from '@/settings/schema';
+import { createFontSheet } from './bundled-fonts';
 import { createSelfCheck } from './self-check';
 import { createFullscreen } from './fullscreen';
 import { createSideOutline } from './side-outline';
@@ -30,6 +31,8 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
   const base = new CSSStyleSheet();
   const custom = new CSSStyleSheet();
   let active = false;
+  const fonts = createFontSheet();
+  let useFonts = false;
   const outline = createOutline(adapter, doc);
   const rail = createSideOutline(doc, adapter, outline);
   let fullscreenFocus = false;
@@ -46,8 +49,9 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
   focus.replaceSync(`html:root body :is(${chrome.join(',')}):not(:has(${conversation})) { display: none !important; }`);
 
   const attach = () => {
-    const rest = doc.adoptedStyleSheets.filter((s) => s !== base && s !== custom && s !== focus);
-    const wanted = active ? [...rest, base, custom] : rest;
+    const wanted = doc.adoptedStyleSheets.filter((s) => s !== base && s !== custom && s !== focus && s !== fonts);
+    if (active && useFonts) wanted.push(fonts);
+    if (active) wanted.push(base, custom);
     if (active && focused) wanted.push(focus);
     const current = doc.adoptedStyleSheets;
     if (wanted.length !== current.length || wanted.some((s, i) => s !== current[i])) doc.adoptedStyleSheets = wanted;
@@ -94,6 +98,7 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
       if (!focused || !fullscreenFocus) fullscreen.leave();
       check.enable(styling);
       const css = settings.customCssOn ? `${settings.customCss}\n${platform.customCss}` : '';
+      useFonts = look.typographyOn;
       base.replaceSync(active ? buildStylesheet(adapter, look) : '');
       custom.replaceSync(active ? expandCustomCss(adapter, css) : '');
       attach();
@@ -102,14 +107,15 @@ export function createEngine(adapter: Adapter, doc: Document, notify: (warning: 
     },
 
     canToggleFocus: () => focused || canFocus(),
+    windowExited: fullscreen.windowExited,
     enterFullscreen() {
       if (focused) fullscreen.enter();
     },
-    toggleFocus() {
+    toggleFocus(wantsFullscreen = fullscreenFocus) {
       if (focused) exitFocus();
       else if (canFocus()) {
         focused = true;
-        if (fullscreenFocus) fullscreen.enter();
+        if (wantsFullscreen) fullscreen.enter();
         attach();
         rail.refresh();
       }

@@ -29,6 +29,14 @@ export default defineContentScript({
       if (message === 'chatreader:status') reply(engine.status());
       if (message === 'chatreader:fullscreen') reply(engine.enterFullscreen());
       if (message === 'chatreader:focus') reply(engine.toggleFocus());
+      if (typeof message === 'object' && message && 'type' in message) {
+        if (message.type === 'chatreader:focus' && 'fullscreen' in message && typeof message.fullscreen === 'boolean') {
+          reply(engine.toggleFocus(message.fullscreen));
+        }
+        if (message.type === 'chatreader:window-exit' && 'token' in message && typeof message.token === 'string') {
+          engine.windowExited(message.token);
+        }
+      }
       if (message === 'chatreader:outline') reply(engine.outline());
       if (typeof message === 'object' && message && 'jump' in message && typeof message.jump === 'string') {
         reply(engine.jump(message.jump));

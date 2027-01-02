@@ -196,7 +196,7 @@ function Options() {
   return (
     <div className="app">
       <nav aria-label="Settings">
-        <h1>chatreader</h1>
+        <h1 className="brand">chatreader</h1>
         {TABS.map(([id, label]) => (
           <button type="button" key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
         ))}

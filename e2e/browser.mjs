@@ -1,8 +1,9 @@
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
-export const extensionDir = new URL('../.output/chrome-mv3', import.meta.url).pathname;
-export const artifacts = new URL('./artifacts/', import.meta.url).pathname;
+export const extensionDir = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
+export const artifacts = fileURLToPath(new URL('./artifacts/', import.meta.url));
 
 /** Chromium with the built extension loaded, exactly as "Load unpacked" would. */
 export async function launch(options = {}) {
@@ -10,8 +11,8 @@ export async function launch(options = {}) {
   const context = await chromium.launchPersistentContext(options.profile ?? '', {
     channel: 'chromium',
     headless: options.headless ?? true,
-    viewport: { width: 1280, height: 900 },
-    deviceScaleFactor: options.deviceScaleFactor ?? 1,
+    viewport: options.nativeWindow ? null : { width: 1280, height: 900 },
+    deviceScaleFactor: options.nativeWindow ? undefined : options.deviceScaleFactor ?? 1,
     colorScheme: 'dark',
     args: [`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`],
   });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { bundledFontCss } from '@/engine/bundled-fonts';
 import { buildStylesheet, type StyleTarget } from '@/engine/stylesheet';
 import type { Appearance } from '@/settings/schema';
 
@@ -11,6 +12,7 @@ export const PREVIEW: StyleTarget = {
 };
 
 const PAGE = `<!doctype html><html lang="en"><head><style>
+  ${bundledFontCss()}
   :root { color-scheme: dark; } body { margin: 0; background: #212121; color: #ececec; font: 16px/1.6 system-ui, sans-serif; }
   main { padding: 40px 0 80px; } .turn { max-width: 768px; margin: 0 auto 40px; }
   .user { display: flex; justify-content: flex-end; } .bubble { background: #2f2f2f; padding: 10px 18px; border-radius: 20px; max-width: 75%; }

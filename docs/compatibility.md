@@ -47,6 +47,12 @@ On macOS, the Comet test measured 90 pixels of browser controls before focus, ze
 
 Local Chromium tests cover same-chat history changes, switching conversations, Native focus, late site theme changes, the ChatGPT sidebar, keyboard shortcuts while disabled, invalid fonts and incomplete backups.
 
+## Version 1.2.3
+
+The Windows path was exercised in a visible Chromium window on macOS with the platform string set to Win32 and the page Fullscreen API disabled. The browser controls measured 87 pixels before focus, zero during reading and 87 again after Escape. The test also checks external fullscreen exit, switching tabs and preserving a window already in fullscreen. Run `node e2e/windows.mjs` on Windows to use the actual platform. Native Windows Chrome remains unverified.
+
+On local fixtures for each of the three sites, Chromium loaded all 18 bundled font files with a page policy blocking web fonts. The browser reported using glyphs from packaged Charter when the system face was excluded. The preview, the font menu and removal of the font sheet on disable were also tested.
+
 ### Checking a signed-in conversation
 
 After building and installing Playwright Chromium, run one command per site in a terminal.
@@ -71,7 +77,7 @@ Run `node e2e/signed-in.mjs --fixtures` to exercise the same checks against the 
 - Focus mode may leave controls visible on an unfamiliar layout. It exits when the URL path changes, including when a site assigns a new chat its first permanent URL. Changes to the query, fragment or history state alone keep focus active.
 - The warning needs evidence of an answer. It can miss a redesign that removes all known turn markers, a partial failure affecting only some replies, or a style change that leaves markup intact.
 
-- Fonts must be on your computer. Charter ships with macOS; elsewhere the theme falls back to Georgia. The font menu marks what isn't installed.
+- Seven families are bundled. Other named fonts depend on local installation. The Fontsource files include Latin characters. Other scripts use the next suitable font in the stack or the system fallback. Paper uses Source Serif 4 if Iowan Old Style is missing.
 - Tabs open before the extension was installed or updated need one reload.
 - Deep Research reports, Canvas, artifacts and other side panels keep their own look. So do citations, cards, charts and code syntax colors. A light theme on a dark site switches the site to its light mode, so its colors suit the page. Gemini and signed-out ChatGPT don't adapt their code colors, so chatreader darkens or lightens them. Claude's code colors on a light theme haven't been checked.
 - If you hide the sidebar, bring it back from chatreader's Layout page. The site's own button won't show it.
